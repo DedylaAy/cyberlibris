@@ -136,20 +136,21 @@ flowchart LR
    ```
 3. Либо просто откройте файл **`index.html`** в любом современном браузере.
 
-### Развертывание на GitHub Pages (Бесплатный хостинг):
-1. Инициализируйте репозиторий в папке и отправьте файлы на GitHub:
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit of CyberLibris"
-   git remote add origin https://github.com/ВАШ_ЛОГИН/ВАШ_РЕПОЗИТОРИЙ.git
-   git branch -M main
-   git push -u origin main
-   ```
-2. В репозитории на GitHub перейдите в **Settings → Pages**:
-   * В разделе **Build and deployment → Source** выберите **GitHub Actions** (в проекте уже подготовлен готовый файл `.github/workflows/deploy.yml`).
-3. Через 1 минуту ваше веб-приложение станет доступно по глобальному адресу:
-   `https://ВАШ_ЛОГИН.github.io/ВАШ_РЕПОЗИТОРИЙ/`
+### Удалённый сервер (Render):
+1. Откройте [Render Dashboard](https://dashboard.render.com/).
+2. Нажмите **New → Blueprint**.
+3. Подключите GitHub и выберите репозиторий **DedylaAy/cyberlibris**.
+4. Render найдёт файл `render.yaml`. Проверьте настройки и нажмите **Apply**.
+5. После успешного запуска откройте адрес сервиса вида `https://имя-сервиса.onrender.com`.
+6. Проверка сервера: откройте `https://имя-сервиса.onrender.com/health`. Должен вернуться JSON со статусом `ok`.
+
+Сервис запускает одновременно сайт и API ретрансляции книг. Для работы используйте адрес Render: так запросы к `/api/relay/stream` и `/api/relay/search` попадут на Python-сервер. GitHub Pages остаётся статической копией сайта и Python-код там не выполняется.
+
+**Ограничения бесплатного тарифа:** сервис засыпает после 15 минут без обращений; первый запрос после сна может запускаться около минуты. Локальные файлы сервиса не являются постоянным хранилищем. Не сохраняйте пользовательские данные на диск Render Free.
+
+### Развертывание статической копии на GitHub Pages:
+В репозитории перейдите в **Settings → Pages** и выберите **GitHub Actions** в разделе **Build and deployment → Source**. Workflow из `.github/workflows/deploy.yml` автоматически публикует статическую версию по адресу:
+`https://dedylaay.github.io/cyberlibris/`
 
 ---
 
