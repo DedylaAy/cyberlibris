@@ -23,30 +23,28 @@ class AuthManager {
   }
 
   init() {
-    const activeId = localStorage.getItem(this.sessionKey) || 'usr_creator';
-    let user = window.dbEngine.getUser(activeId);
-
-    // Bulletproof sync from dedicated user persistence
-    try {
-      const savedUserStr = localStorage.getItem('cyberlibris_user_' + activeId);
-      if (savedUserStr) {
-        const savedUser = JSON.parse(savedUserStr);
-        if (savedUser && savedUser.id === activeId) {
-          if (user) {
-            Object.assign(user, savedUser);
-          } else {
-            user = savedUser;
-            window.dbEngine.getUsers().push(user);
+    const activeId = localStorage.getItem(this.sessionKey);
+    let user = null;
+    if (activeId) {
+      user = window.dbEngine.getUser(activeId);
+      try {
+        const savedUserStr = localStorage.getItem('cyberlibris_user_' + activeId);
+        if (savedUserStr) {
+          const savedUser = JSON.parse(savedUserStr);
+          if (savedUser && savedUser.id === activeId) {
+            if (user) {
+              Object.assign(user, savedUser);
+            } else {
+              user = savedUser;
+              window.dbEngine.getUsers().push(user);
+            }
           }
         }
-      }
-    } catch (e) {}
-
-    if (!user) {
-      // Default fallback to Creator
-      user = window.dbEngine.getUsers().find((u) => u.role === 'creator') || window.dbEngine.getUsers()[0];
+      } catch (e) {}
     }
-    this.currentUser = user;
+
+    // Strict authentication gate: no automatic fallback to creator
+    this.currentUser = user || null;
     this.syncUserToUI();
   }
 
@@ -115,7 +113,7 @@ class AuthManager {
   // --- RECOVERY MECHANISM (IF USER ACCIDENTALLY DEMOTED THEMSELVES) ---
   recoverCreatorRights() {
     if (!this.currentUser) {
-      this.login('admin', 'admin123');
+      this.login('ded', '1324');
       return;
     }
     this.currentUser.role = 'creator';
@@ -130,16 +128,43 @@ class AuthManager {
 
   // --- AUTHENTICATION ---
 
-  login(username, password) {
+  async login(username, password) {
+    const uTrim = (username || '').trim();
+    const pTrim = (password || '').trim();
+
+    // 1. Try server authentication first for cross-browser sync
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: uTrim, password: pTrim })
+      });
+      const data = await res.json();
+      if (data && data.success && data.user) {
+        window.dbEngine.mergeUsersFromServer([data.user]);
+        const syncedUser = window.dbEngine.getUser(data.user.id) || data.user;
+        this.currentUser = syncedUser;
+        localStorage.setItem(this.sessionKey, syncedUser.id);
+        window.dbEngine.addAuditLog('USER_LOGIN', `Вход: @${syncedUser.username} (${syncedUser.role.toUpperCase()})`, syncedUser.username);
+        this.notifyAuth('login');
+        return { success: true, user: this.currentUser };
+      } else if (data && !data.success) {
+        return { success: false, message: data.message || 'Неверный логин или пароль!' };
+      }
+    } catch (e) {
+      // Offline fallback
+    }
+
+    // 2. Local DB check fallback
     const user = window.dbEngine.getUsers().find(
-      (u) => u.username.toLowerCase() === username.trim().toLowerCase()
+      (u) => u.username.toLowerCase() === uTrim.toLowerCase()
     );
 
     if (!user) {
       return { success: false, message: 'Пользователь с таким именем не найден!' };
     }
 
-    if (user.passwordHash !== password) {
+    if (user.passwordHash !== pTrim) {
       return { success: false, message: 'Неверный пароль!' };
     }
 
@@ -150,16 +175,49 @@ class AuthManager {
     return { success: true, user: this.currentUser };
   }
 
-  register(username, password, displayName, avatar = '📖') {
-    if (!username || username.trim().length < 3) {
+  async register(username, password, displayName, avatar = '🌱') {
+    const uTrim = (username || '').trim();
+    const pTrim = (password || '').trim();
+    const dTrim = (displayName || '').trim() || uTrim;
+
+    if (!uTrim || uTrim.length < 3) {
       return { success: false, message: 'Логин должен содержать от 3 символов!' };
     }
-    if (!password || password.length < 4) {
+    if (!pTrim || pTrim.length < 4) {
       return { success: false, message: 'Пароль должен содержать от 4 символов!' };
     }
 
+    // 1. Try server registration first to save directly to database.json (cross-browser persistence)
+    try {
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: uTrim,
+          password: pTrim,
+          displayName: dTrim,
+          avatar: avatar || '🌱'
+        })
+      });
+      const data = await res.json();
+      if (data && data.success && data.user) {
+        const newUser = data.user;
+        window.dbEngine.mergeUsersFromServer([newUser]);
+        this.currentUser = window.dbEngine.getUser(newUser.id) || newUser;
+        localStorage.setItem(this.sessionKey, this.currentUser.id);
+        window.dbEngine.addAuditLog('USER_REGISTERED', `Новый читатель: @${newUser.username}`, newUser.username);
+        this.notifyAuth('register');
+        return { success: true, user: this.currentUser };
+      } else if (data && !data.success) {
+        return { success: false, message: data.message || 'Ошибка регистрации!' };
+      }
+    } catch (e) {
+      console.warn('Backend register unavailable, using local DB:', e);
+    }
+
+    // 2. Local fallback
     const existing = window.dbEngine.getUsers().find(
-      (u) => u.username.toLowerCase() === username.trim().toLowerCase()
+      (u) => u.username.toLowerCase() === uTrim.toLowerCase()
     );
     if (existing) {
       return { success: false, message: 'Пользователь с таким логином уже существует!' };
@@ -167,11 +225,11 @@ class AuthManager {
 
     const newUser = {
       id: 'usr_' + Date.now(),
-      username: username.trim(),
-      passwordHash: password,
+      username: uTrim,
+      passwordHash: pTrim,
       role: 'user', // strictly regular reader
-      displayName: displayName?.trim() || username.trim(),
-      avatar: '🌱',
+      displayName: dTrim,
+      avatar: avatar || '🌱',
       avatarFrame: 'frame-default',
       profileBg: 'bg-starter',
       particleShape: 'dust',
@@ -180,6 +238,7 @@ class AuthManager {
       level: 1,
       xp: 0,
       lumens: 150,
+      registeredAt: new Date().toISOString(),
       stats: {
         booksRead: 0,
         readTimeMinutes: 0,
@@ -214,6 +273,7 @@ class AuthManager {
     this.currentUser = null;
     localStorage.removeItem(this.sessionKey);
     this.notifyAuth('logout');
+    window.app?.openModal?.('modal-auth');
   }
 
   // --- REWARDS & PROGRESSION ---

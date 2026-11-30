@@ -672,16 +672,22 @@
 }
 
 /* Reader Typography Engine */
-.reader-text-body {
-  font-size: 1.15rem;
+.reader-text-body,
+.manga-chapter-text {
+  font-size: var(--reader-font-size, 18px);
+  font-family: var(--reader-font-family, var(--font-serif));
   line-height: 1.95;
   color: #e2e8f0;
   text-align: justify;
   hyphens: auto;
   -webkit-hyphens: auto;
+  transition: font-size 0.15s ease;
 }
 
-.reader-text-body p {
+.reader-text-body p,
+.manga-chapter-text p {
+  font-size: inherit;
+  font-family: inherit;
   margin-bottom: 1.65rem;
   text-indent: 1.8rem;
 }
@@ -723,20 +729,6 @@
   border-left: 4px solid var(--accent-cyan);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   letter-spacing: 0.5px;
-}
-
-.manga-chapter-text {
-  font-size: 1.15rem;
-  line-height: 1.95;
-  color: #e2e8f0;
-  text-align: justify;
-  hyphens: auto;
-  -webkit-hyphens: auto;
-}
-
-.manga-chapter-text p {
-  margin-bottom: 1.6rem;
-  text-indent: 1.8rem;
 }
 
 /* ==========================================================================

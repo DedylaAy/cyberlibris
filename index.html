@@ -2632,7 +2632,12 @@
         </div>
 
         <!-- Users Management Table -->
-        <h3 style="font-size: 1.3rem; font-weight: 800; margin: 2rem 0 1rem;">Иерархия Пользователей и Назначение Прав</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 2rem 0 1rem;">
+          <h3 style="font-size: 1.3rem; font-weight: 800; margin: 0;">Иерархия Пользователей и Назначение Прав</h3>
+          <button class="btn btn-secondary btn-sm" id="btn-admin-refresh-users">
+            🔄 Обновить читателей с сервера
+          </button>
+        </div>
         <div class="cyber-table-wrap" style="margin-bottom: 2.5rem;">
           <table class="cyber-table">
             <thead>
@@ -2805,24 +2810,24 @@
       <form id="form-login">
         <div class="form-group">
           <label class="form-label">Имя пользователя (Логин)</label>
-          <input type="text" id="login-username" class="form-input" placeholder="admin или cyber_scholar" required>
+          <input type="text" id="login-username" class="form-input" placeholder="Логин (например, ded или ваш аккаунт)" required>
         </div>
         <div class="form-group">
           <label class="form-label">Пароль</label>
-          <input type="password" id="login-password" class="form-input" placeholder="••••••••" required>
+          <input type="password" id="login-password" class="form-input" placeholder="Пароль (например, 1324)" required>
         </div>
         <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
           Войти в Систему →
         </button>
 
         <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-glass);">
-          <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.6rem;">Быстрый тестовый вход в 1 клик:</div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.6rem;">Быстрый тестовый вход (Создатель ded / 1324):</div>
           <div style="display: flex; gap: 0.6rem;">
             <button type="button" class="btn btn-gold btn-sm" id="btn-fast-creator" style="flex: 1;">
-              👑 Войти как Создатель
+              👑 Создатель (ded / 1324)
             </button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-fast-user" style="flex: 1;">
-              📖 Войти как Читатель
+              📖 Читатель (cyber_scholar)
             </button>
           </div>
         </div>

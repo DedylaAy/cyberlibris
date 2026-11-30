@@ -19,10 +19,10 @@
   "users": [
     {
       "id": "usr_creator",
-      "username": "admin",
-      "passwordHash": "admin123",
+      "username": "ded",
+      "passwordHash": "1324",
       "role": "creator",
-      "displayName": "Верховный Создатель",
+      "displayName": "Создатель (ded)",
       "avatar": "👑",
       "avatarFrame": "frame-gold",
       "customBg": "theme-royal",
@@ -277,6 +277,48 @@
         "titles": [
           "Книжный Червь",
           "Любитель"
+        ]
+      },
+      "readingProgress": {},
+      "bookmarks": []
+    },
+    {
+      "id": "usr_1796075401536",
+      "username": "ivan_reader",
+      "passwordHash": "reader123",
+      "role": "user",
+      "displayName": "Иван Читатель",
+      "avatar": "📖",
+      "avatarFrame": "frame-default",
+      "profileBg": "bg-starter",
+      "particleShape": "dust",
+      "title": "🌱 Новичок Библиотеки",
+      "motto": "Только начинаю путь в мире книг...",
+      "level": 1,
+      "xp": 0,
+      "lumens": 450,
+      "registeredAt": "2026-11-30T21:50:01.536953Z",
+      "stats": {
+        "booksRead": 0,
+        "readTimeMinutes": 0,
+        "gamesWon": 0,
+        "speedRecordWPM": 0,
+        "cryptorSolved": 0,
+        "memoryFlips": 0,
+        "currentStreak": 1
+      },
+      "badges": [
+        "book_first_page"
+      ],
+      "unlockedCosmetics": {
+        "frames": [
+          "frame-default"
+        ],
+        "backgrounds": [
+          "bg-starter"
+        ],
+        "titles": [
+          "🌱 Новичок Библиотеки"
         ]
       },
       "readingProgress": {},

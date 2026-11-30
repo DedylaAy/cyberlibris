@@ -24,6 +24,15 @@ class AdminEngine {
     document.getElementById('btn-reset-db')?.addEventListener('click', () => this.handleResetDatabase());
     document.getElementById('btn-force-github-push')?.addEventListener('click', () => this.forceGitHubPush());
 
+    // Refresh Users from server button
+    document.getElementById('btn-admin-refresh-users')?.addEventListener('click', async () => {
+      await window.dbEngine.refreshUsersFromServer();
+      this.renderUsersTable();
+      this.renderStats();
+      window.app.showToast('Список читателей обновлен с сервера!', 'info');
+      if (window.soundEngine) window.soundEngine.playClick();
+    });
+
     // Emergency Recover Creator Button
     document.getElementById('btn-recover-creator')?.addEventListener('click', () => {
       window.auth.recoverCreatorRights();
@@ -31,12 +40,15 @@ class AdminEngine {
     });
   }
 
-  renderAdminView() {
+  async renderAdminView() {
     if (!window.auth.isAdmin()) {
       window.app.showToast('Доступ запрещен! Требуются права Администратора или Создателя.', 'error');
       window.app.switchView('library');
       return;
     }
+
+    // Live sync from server so all registrations across browsers are immediately visible
+    await window.dbEngine.refreshUsersFromServer();
 
     this.renderStats();
     this.renderBooksTable();
@@ -147,7 +159,7 @@ class AdminEngine {
         <td>${actionButtons}</td>
       `;
 
-      tr.querySelector('.select-role-change')?.addEventListener('change', (e) => {
+      tr.querySelector('.select-role-change')?.addEventListener('change', async (e) => {
         const newRole = e.target.value;
         user.role = newRole;
         if (newRole === 'user') {
@@ -159,15 +171,33 @@ class AdminEngine {
         } else if (newRole === 'owner') {
           user.title = 'Владелец Хаба [OWNER]';
         }
+
+        try {
+          await fetch('/api/users/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: user.id, role: newRole })
+          });
+        } catch (err) {}
+
         window.dbEngine.saveUser(user);
-        this.renderAdminView();
+        await this.renderAdminView();
         window.app.showToast(`Роль @${user.username} изменена на: ${newRole.toUpperCase()}`, 'success');
       });
 
-      tr.querySelector('.btn-grant-lumens')?.addEventListener('click', () => {
+      tr.querySelector('.btn-grant-lumens')?.addEventListener('click', async () => {
         user.lumens = (user.lumens || 0) + 300;
+
+        try {
+          await fetch('/api/users/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: user.id, lumensDelta: 300 })
+          });
+        } catch (err) {}
+
         window.dbEngine.saveUser(user);
-        this.renderAdminView();
+        await this.renderAdminView();
         window.app.showToast(`Пользователю @${user.username} начислено 300 Люменов!`, 'reward');
         if (window.soundEngine) window.soundEngine.playCorrect();
       });

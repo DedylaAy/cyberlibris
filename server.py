@@ -13,12 +13,37 @@ import sys
 import socket
 import urllib.parse
 import json
+import time
+import datetime
 import relay_service
 
 PORT = 8080
 
 # In-memory runtime cache (RAM only, never written to disk)
 RELAY_MEMORY_CACHE = {}
+
+DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'database.json')
+
+def load_database():
+    if not os.path.exists(DB_FILE):
+        return {"users": [], "books": []}
+    try:
+        with open(DB_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except Exception as e:
+        sys.stderr.write(f"Error reading database.json: {e}\n")
+        return {"users": [], "books": []}
+
+def save_database(data):
+    try:
+        tmp_file = DB_FILE + '.tmp'
+        with open(tmp_file, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_file, DB_FILE)
+        return True
+    except Exception as e:
+        sys.stderr.write(f"Error saving database.json: {e}\n")
+        return False
 
 class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -32,6 +57,14 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
         self.send_header('Connection', 'close')
         super().end_headers()
+
+    def send_json(self, data, status=200):
+        response_bytes = json.dumps(data, ensure_ascii=False).encode('utf-8')
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(response_bytes)))
+        self.end_headers()
+        self.wfile.write(response_bytes)
 
     def do_OPTIONS(self):
         self.send_response(200)
@@ -66,6 +99,18 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         # ----------------------------------------------------
+        # API: Пользователи (Cross-browser sync)
+        # ----------------------------------------------------
+        if parsed_url.path == '/api/users':
+            db = load_database()
+            self.send_json({"success": True, "users": db.get("users", [])})
+            return
+
+        if parsed_url.path == '/api/health':
+            self.send_json({"status": "ok", "timestamp": datetime.datetime.utcnow().isoformat() + "Z"})
+            return
+
+        # ----------------------------------------------------
         # API: Потоковая ретрансляция книги из внешнего источника
         # ----------------------------------------------------
         if parsed_url.path == '/api/relay/stream':
@@ -93,12 +138,7 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
                     "error": f"Не удалось ретранслировать книгу из {provider} ({page})"
                 }
 
-            response_bytes = json.dumps(result_data, ensure_ascii=False).encode('utf-8')
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Content-Length', str(len(response_bytes)))
-            self.end_headers()
-            self.wfile.write(response_bytes)
+            self.send_json(result_data)
             return
 
         # ----------------------------------------------------
@@ -108,16 +148,145 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
             query = params.get('q', [''])[0]
             lang = params.get('lang', ['ru'])[0]
             results = relay_service.search_live_books(query, lang=lang) if query else []
-            
-            response_bytes = json.dumps({"success": True, "results": results}, ensure_ascii=False).encode('utf-8')
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Content-Length', str(len(response_bytes)))
-            self.end_headers()
-            self.wfile.write(response_bytes)
+            self.send_json({"success": True, "results": results})
             return
 
         super().do_GET()
+
+    def do_POST(self):
+        parsed_url = urllib.parse.urlparse(self.path)
+        content_length = int(self.headers.get('Content-Length', 0))
+        post_data = self.rfile.read(content_length) if content_length > 0 else b'{}'
+        try:
+            payload = json.loads(post_data.decode('utf-8'))
+        except Exception:
+            payload = {}
+
+        # ----------------------------------------------------
+        # API: Регистрация нового читателя (сохранение в database.json)
+        # ----------------------------------------------------
+        if parsed_url.path == '/api/register':
+            username = str(payload.get('username', '')).strip()
+            password = str(payload.get('password', '')).strip()
+            display_name = str(payload.get('displayName', '')).strip() or username
+            avatar = str(payload.get('avatar', '🌱')).strip() or '🌱'
+
+            if len(username) < 3:
+                self.send_json({"success": False, "message": "Логин должен содержать не менее 3 символов!"}, 400)
+                return
+            if len(password) < 4:
+                self.send_json({"success": False, "message": "Пароль должен содержать не менее 4 символов!"}, 400)
+                return
+
+            db = load_database()
+            users = db.setdefault('users', [])
+            for u in users:
+                if u.get('username', '').lower() == username.lower():
+                    self.send_json({"success": False, "message": "Пользователь с таким логином уже существует!"}, 400)
+                    return
+
+            user_id = f"usr_{int(time.time() * 1000)}"
+            new_user = {
+                "id": user_id,
+                "username": username,
+                "passwordHash": password,
+                "role": "user",
+                "displayName": display_name,
+                "avatar": avatar,
+                "avatarFrame": "frame-default",
+                "profileBg": "bg-starter",
+                "particleShape": "dust",
+                "title": "🌱 Новичок Библиотеки",
+                "motto": "Только начинаю путь в мире книг...",
+                "level": 1,
+                "xp": 0,
+                "lumens": 150,
+                "registeredAt": datetime.datetime.utcnow().isoformat() + "Z",
+                "stats": {
+                    "booksRead": 0,
+                    "readTimeMinutes": 0,
+                    "gamesWon": 0,
+                    "speedRecordWPM": 0,
+                    "cryptorSolved": 0,
+                    "memoryFlips": 0,
+                    "currentStreak": 1
+                },
+                "badges": ["book_first_page"],
+                "unlockedCosmetics": {
+                    "frames": ["frame-default"],
+                    "backgrounds": ["bg-starter"],
+                    "titles": ["🌱 Новичок Библиотеки"]
+                },
+                "readingProgress": {},
+                "bookmarks": []
+            }
+
+            users.append(new_user)
+            save_database(db)
+            sys.stderr.write(f"[CyberLibris] Registered new user @{username} ({user_id})\n")
+            self.send_json({"success": True, "user": new_user})
+            return
+
+        # ----------------------------------------------------
+        # API: Авторизация пользователя
+        # ----------------------------------------------------
+        if parsed_url.path == '/api/login':
+            username = str(payload.get('username', '')).strip()
+            password = str(payload.get('password', '')).strip()
+
+            db = load_database()
+            users = db.get('users', [])
+            found = None
+            for u in users:
+                if u.get('username', '').lower() == username.lower():
+                    found = u
+                    break
+
+            if not found:
+                self.send_json({"success": False, "message": "Пользователь с таким логином не найден!"}, 404)
+                return
+            if found.get('passwordHash') != password:
+                self.send_json({"success": False, "message": "Неверный пароль!"}, 401)
+                return
+
+            self.send_json({"success": True, "user": found})
+            return
+
+        # ----------------------------------------------------
+        # API: Обновление пользователя (роли, люмены)
+        # ----------------------------------------------------
+        if parsed_url.path == '/api/users/update':
+            user_id = payload.get('userId')
+            new_role = payload.get('role')
+            lumens_delta = payload.get('lumensDelta')
+
+            db = load_database()
+            users = db.get('users', [])
+            target = None
+            for u in users:
+                if u.get('id') == user_id or u.get('username') == user_id:
+                    target = u
+                    break
+
+            if not target:
+                self.send_json({"success": False, "message": "Пользователь не найден"}, 404)
+                return
+
+            # Защита Создателя от изменения роли
+            if target.get('username', '').lower() == 'ded' and new_role and new_role != 'creator':
+                self.send_json({"success": False, "message": "Нельзя изменить роль Создателя!"}, 403)
+                return
+
+            if new_role:
+                target['role'] = new_role
+            if lumens_delta is not None:
+                target['lumens'] = max(0, (target.get('lumens', 0) or 0) + int(lumens_delta))
+
+            save_database(db)
+            self.send_json({"success": True, "user": target})
+            return
+
+        self.send_json({"error": "Not Found"}, 404)
 
     def guess_type(self, path):
         if path.endswith('.js'):

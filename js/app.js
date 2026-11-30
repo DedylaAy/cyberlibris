@@ -169,6 +169,13 @@ class AppController {
     this.updateAudioButtonState();
     this.updateHeaderResumePill();
 
+    // 5. Entry Auth Gate: require authentication upon entering the platform
+    if (!window.auth.currentUser) {
+      setTimeout(() => {
+        this.openModal('modal-auth');
+      }, 120);
+    }
+
     console.log('⚡ CyberLibris v4.5 (Multi-Chapter Books & ReManga Filter Hub) Ready.');
   }
 
@@ -4064,27 +4071,28 @@ class AppController {
     const formLogin = document.getElementById('form-login') || document.getElementById('auth-form-login');
     const formReg = document.getElementById('form-register') || document.getElementById('auth-form-register');
 
-    formLogin?.addEventListener('submit', (e) => {
+    formLogin?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const u = document.getElementById('login-username')?.value;
       const p = document.getElementById('login-password')?.value;
-      const res = window.auth.login(u, p);
+      const res = await window.auth.login(u, p);
       if (res.success) {
         this.closeAllModals();
         this.showToast(`Добро пожаловать, ${res.user.displayName || res.user.username}!`, 'success');
+        this.switchView('library');
       } else {
         this.showToast(res.message, 'error');
       }
     });
 
-    formReg?.addEventListener('submit', (e) => {
+    formReg?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const u = document.getElementById('reg-username')?.value;
       const d = document.getElementById('reg-display-name')?.value;
       const p = document.getElementById('reg-password')?.value;
-      const a = document.querySelector('input[name="reg-avatar"]:checked')?.value || '📖';
+      const a = document.querySelector('input[name="reg-avatar"]:checked')?.value || '🌱';
 
-      const res = window.auth.register(u, p, d, a);
+      const res = await window.auth.register(u, p, d, a);
       if (res.success) {
         this.closeAllModals();
         this.showToast(`Регистрация успешна! Добро пожаловать, ${d || u}!`, 'reward');
@@ -4095,16 +4103,38 @@ class AppController {
     });
 
     // Fast 1-click test logins
-    document.getElementById('btn-fast-creator')?.addEventListener('click', () => {
-      window.auth.switchUser('usr_creator');
-      this.closeAllModals();
-      this.showToast('Вход выполнен как Создатель Системы 👑', 'reward');
+    document.getElementById('btn-fast-creator')?.addEventListener('click', async () => {
+      const uInput = document.getElementById('login-username');
+      const pInput = document.getElementById('login-password');
+      if (uInput && pInput) {
+        uInput.value = 'ded';
+        pInput.value = '1324';
+      }
+      const res = await window.auth.login('ded', '1324');
+      if (res.success) {
+        this.closeAllModals();
+        this.showToast('Вход выполнен как Создатель Системы (ded) 👑', 'reward');
+        this.switchView('library');
+      } else {
+        this.showToast(res.message, 'error');
+      }
     });
 
-    document.getElementById('btn-fast-user')?.addEventListener('click', () => {
-      window.auth.switchUser('usr_scholar');
-      this.closeAllModals();
-      this.showToast('Вход выполнен как Читатель-Схоласт 📖', 'info');
+    document.getElementById('btn-fast-user')?.addEventListener('click', async () => {
+      const uInput = document.getElementById('login-username');
+      const pInput = document.getElementById('login-password');
+      if (uInput && pInput) {
+        uInput.value = 'cyber_scholar';
+        pInput.value = 'scholar123';
+      }
+      const res = await window.auth.login('cyber_scholar', 'scholar123');
+      if (res.success) {
+        this.closeAllModals();
+        this.showToast('Вход выполнен как Читатель-Схоласт 📖', 'info');
+        this.switchView('library');
+      } else {
+        this.showToast(res.message, 'error');
+      }
     });
   }
 

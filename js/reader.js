@@ -1117,6 +1117,10 @@ class ReaderEngine {
         `;
       }
     }
+
+    // Re-apply active reader font and size
+    this.setFontFamily(this.fontFamily, false);
+    this.setFontSize(this.fontSize, false);
   }
 
   awardBookCompletionReward(book) {
@@ -1259,11 +1263,18 @@ class ReaderEngine {
     if (family === 'sans') fontVar = 'var(--font-sans)';
     if (family === 'mono') fontVar = 'var(--font-mono)';
 
+    // Set globally on document root for instant reactivity across all reader modes and paragraphs
+    document.documentElement.style.setProperty('--reader-font-family', fontVar);
+
     const bodyEl = document.getElementById('reader-body-content');
     if (bodyEl) bodyEl.style.fontFamily = fontVar;
 
     const articleEl = document.getElementById('reader-article-body');
     if (articleEl) articleEl.style.fontFamily = fontVar;
+
+    document.querySelectorAll('.manga-chapter-text, .reader-text-body').forEach(el => {
+      el.style.fontFamily = fontVar;
+    });
 
     document.querySelectorAll('.font-chip').forEach((chip) => {
       chip.classList.toggle('active', chip.dataset.font === family);
@@ -1277,8 +1288,15 @@ class ReaderEngine {
     this.fontSize = Math.max(14, Math.min(28, size));
     if (save) localStorage.setItem('cyberlibris_reader_fontsize', this.fontSize);
 
+    // Set globally on document root for instant reactivity across all reader modes and paragraphs
+    document.documentElement.style.setProperty('--reader-font-size', `${this.fontSize}px`);
+
     const bodyEl = document.getElementById('reader-body-content');
     if (bodyEl) bodyEl.style.fontSize = `${this.fontSize}px`;
+
+    document.querySelectorAll('.manga-chapter-text, .reader-text-body').forEach(el => {
+      el.style.fontSize = `${this.fontSize}px`;
+    });
 
     const slider = document.getElementById('reader-font-slider');
     if (slider) slider.value = this.fontSize;

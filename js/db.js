@@ -27,10 +27,10 @@ const DEFAULT_DATABASE = {
   users: [
     {
       id: "usr_creator",
-      username: "admin",
-      passwordHash: "admin123",
+      username: "ded",
+      passwordHash: "1324",
       role: "creator",
-      displayName: "Верховный Создатель",
+      displayName: "Создатель (ded)",
       avatar: "👑",
       avatarFrame: "frame-gold",
       customBg: "theme-royal",
@@ -618,6 +618,15 @@ class DatabaseEngine {
     if (this.data) {
       this.data.badges = JSON.parse(JSON.stringify(DEFAULT_DATABASE.badges));
       if (!Array.isArray(this.data.users)) this.data.users = [];
+      
+      // Migrate legacy creator admin -> ded
+      const legacyAdmin = this.data.users.find(u => (u.username === 'admin' || u.id === 'usr_creator') && u.role === 'creator');
+      if (legacyAdmin) {
+        legacyAdmin.username = 'ded';
+        legacyAdmin.passwordHash = '1324';
+        legacyAdmin.displayName = 'Создатель (ded)';
+      }
+
       // Ensure all standard accounts exist
       DEFAULT_DATABASE.users.forEach(defU => {
         const found = this.data.users.find(u => u.username.toLowerCase() === defU.username.toLowerCase());
@@ -633,6 +642,19 @@ class DatabaseEngine {
         }
       });
       this.persistLocally();
+    }
+
+    // Always sync users from server API (enables multi-browser registration visibility)
+    try {
+      const serverRes = await fetch('/api/users');
+      if (serverRes.ok) {
+        const serverJson = await serverRes.json();
+        if (serverJson && serverJson.success && Array.isArray(serverJson.users)) {
+          this.mergeUsersFromServer(serverJson.users);
+        }
+      }
+    } catch (e) {
+      // Offline / standalone mode
     }
 
     // Pull from GitHub if Creator configured live GitHub mode
@@ -682,6 +704,40 @@ class DatabaseEngine {
 
   getUsers() {
     return this.data?.users || DEFAULT_DATABASE.users;
+  }
+
+  mergeUsersFromServer(serverUsers) {
+    if (!Array.isArray(serverUsers) || !this.data) return;
+    if (!Array.isArray(this.data.users)) this.data.users = [];
+
+    serverUsers.forEach((sUser) => {
+      const idx = this.data.users.findIndex(
+        (u) => u.id === sUser.id || u.username.toLowerCase() === sUser.username.toLowerCase()
+      );
+      if (idx !== -1) {
+        this.data.users[idx] = Object.assign({}, this.data.users[idx], sUser);
+      } else {
+        this.data.users.push(sUser);
+      }
+    });
+    this.persistLocally();
+    this.notify('users_updated', this.data.users);
+  }
+
+  async refreshUsersFromServer() {
+    try {
+      const res = await fetch('/api/users');
+      if (res.ok) {
+        const json = await res.json();
+        if (json && json.success && Array.isArray(json.users)) {
+          this.mergeUsersFromServer(json.users);
+          return this.data.users;
+        }
+      }
+    } catch (e) {
+      console.warn('refreshUsersFromServer failed:', e);
+    }
+    return this.getUsers();
   }
 
   getUser(userId) {
