@@ -3,6 +3,8 @@ services:
     name: cyberlibris
     runtime: python
     plan: free
+    region: frankfurt
+    branch: main
     buildCommand: pip install -r requirements.txt
     startCommand: python server.py
     healthCheckPath: /health
