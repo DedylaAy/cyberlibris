@@ -28,8 +28,35 @@ class AdminEngine {
     document.getElementById('btn-admin-refresh-users')?.addEventListener('click', async () => {
       await window.dbEngine.refreshUsersFromServer();
       this.renderUsersTable();
+      this.renderUsersJournal();
       this.renderStats();
       window.app.showToast('Список читателей обновлен с сервера!', 'info');
+      if (window.soundEngine) window.soundEngine.playClick();
+    });
+
+    // Journal bindings
+    document.getElementById('btn-admin-refresh-journal')?.addEventListener('click', async () => {
+      await window.dbEngine.refreshUsersFromServer();
+      this.renderUsersJournal();
+      this.renderUsersTable();
+      this.renderStats();
+      window.app.showToast('Журнал читателей синхронизирован!', 'info');
+      if (window.soundEngine) window.soundEngine.playClick();
+    });
+
+    document.getElementById('admin-journal-search')?.addEventListener('input', () => {
+      this.renderUsersJournal();
+    });
+
+    document.getElementById('admin-journal-filter-role')?.addEventListener('change', () => {
+      this.renderUsersJournal();
+    });
+
+    // Refresh Audit Log button
+    document.getElementById('btn-admin-refresh-audit')?.addEventListener('click', async () => {
+      await window.dbEngine.refreshUsersFromServer();
+      this.renderAuditLogsTable();
+      window.app.showToast('Журнал событий обновлен!', 'info');
       if (window.soundEngine) window.soundEngine.playClick();
     });
 
@@ -235,6 +262,7 @@ class AdminEngine {
     this.renderStats();
     this.renderBooksTable();
     this.renderUsersTable();
+    this.renderUsersJournal();
     this.renderAuditLogsTable();
   }
 
@@ -388,20 +416,157 @@ class AdminEngine {
     });
   }
 
+  renderUsersJournal() {
+    const tbody = document.getElementById('admin-journal-tbody');
+    const badgeCount = document.getElementById('admin-journal-badge-count');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    const searchQuery = (document.getElementById('admin-journal-search')?.value || '').trim().toLowerCase();
+    const roleFilter = document.getElementById('admin-journal-filter-role')?.value || 'all';
+
+    let users = window.dbEngine.getUsers();
+
+    if (badgeCount) {
+      badgeCount.textContent = `${users.length} аккаунтов`;
+    }
+
+    // Filter by role
+    if (roleFilter !== 'all') {
+      users = users.filter((u) => u.role === roleFilter);
+    }
+
+    // Filter by search query
+    if (searchQuery) {
+      users = users.filter((u) => {
+        const uName = (u.username || '').toLowerCase();
+        const dName = (u.displayName || '').toLowerCase();
+        const id = (u.id || '').toLowerCase();
+        return uName.includes(searchQuery) || dName.includes(searchQuery) || id.includes(searchQuery);
+      });
+    }
+
+    if (users.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-dim);">
+            По заданным критериям пользователей не найдено.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    users.forEach((user, index) => {
+      const tr = document.createElement('tr');
+      const badgeHTML = window.auth.getRoleBadgeHTML(user.role, user.level);
+
+      // Format registration date
+      let dateStr = 'Стартовый аккаунт';
+      if (user.registeredAt) {
+        try {
+          const d = new Date(user.registeredAt);
+          dateStr = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+          dateStr = user.registeredAt;
+        }
+      } else if (user.id === 'usr_creator') {
+        dateStr = 'Создатель системы';
+      }
+
+      tr.innerHTML = `
+        <td style="font-family: var(--font-mono); color: var(--text-muted); font-size: 0.8rem;">#${index + 1}</td>
+        <td style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent-cyan);">${dateStr}</td>
+        <td>
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <div class="avatar-frame-wrap ${user.avatarFrame || 'frame-default'}" style="width: 32px; height: 32px; font-size: 1rem;">
+              <div class="avatar-inner">${user.avatar || '📖'}</div>
+            </div>
+            <div>
+              <strong style="color: #fff;">${user.displayName || user.username}</strong>
+              <div style="color: var(--text-muted); font-size: 0.78rem;">@${user.username}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div>${badgeHTML}</div>
+          <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.2rem;">${user.title || ''}</div>
+        </td>
+        <td>
+          <div style="font-weight: 700; color: #fff;">Ур. ${user.level || 1}</div>
+          <div style="font-size: 0.75rem; color: var(--text-dim);">${user.xp || 0} XP</div>
+        </td>
+        <td>
+          <span style="color: #ffd700; font-weight: 700; font-family: var(--font-mono);">${user.lumens || 0} ⬡</span>
+        </td>
+        <td style="font-size: 0.8rem; color: var(--text-muted);">
+          📖 ${user.stats?.booksRead || 0} книг / 🎮 ${user.stats?.gamesWon || 0} игр
+        </td>
+        <td>
+          <code style="font-size: 0.75rem; color: var(--text-dim); background: rgba(0,0,0,0.3); padding: 0.15rem 0.35rem; border-radius: 4px;">${user.id}</code>
+        </td>
+      `;
+
+      tbody.appendChild(tr);
+    });
+  }
+
   renderAuditLogsTable() {
     const tbody = document.getElementById('admin-audit-tbody');
+    const countBadge = document.getElementById('admin-audit-count');
     if (!tbody) return;
     tbody.innerHTML = '';
 
     const logs = window.dbEngine.getAuditLogs();
-    logs.slice(0, 15).forEach((log) => {
+    if (countBadge) {
+      countBadge.textContent = `${logs.length} событий`;
+    }
+
+    if (logs.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="4" style="text-align: center; padding: 1.5rem; color: var(--text-dim);">
+            События еще не зафиксированы.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    logs.slice(0, 30).forEach((log) => {
       const tr = document.createElement('tr');
-      const timeStr = new Date(log.timestamp).toLocaleTimeString();
+      let timeStr = '';
+      try {
+        const d = new Date(log.timestamp);
+        timeStr = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('ru-RU');
+      } catch (e) {
+        timeStr = log.timestamp;
+      }
+
+      // Action badges with distinctive styles
+      let actionBadge = '';
+      const act = log.action || '';
+      if (act === 'USER_REGISTERED') {
+        actionBadge = '<span class="logo-badge" style="border-color:#00ff88; color:#00ff88; background:rgba(0,255,136,0.12);">✨ РЕГИСТРАЦИЯ</span>';
+      } else if (act === 'USER_LOGIN') {
+        actionBadge = '<span class="logo-badge" style="border-color:#00f0ff; color:#00f0ff; background:rgba(0,240,255,0.12);">🔑 ВХОД</span>';
+      } else if (act === 'USER_LOGOUT') {
+        actionBadge = '<span class="logo-badge" style="border-color:#9d4edd; color:#9d4edd; background:rgba(157,78,221,0.12);">🚪 ВЫХОД</span>';
+      } else if (act === 'USER_ROLE_CHANGED') {
+        actionBadge = '<span class="logo-badge" style="border-color:#ff9100; color:#ff9100; background:rgba(255,145,0,0.12);">⚡ СМЕНА РОЛИ</span>';
+      } else if (act === 'LUMENS_GRANTED') {
+        actionBadge = '<span class="logo-badge" style="border-color:#ffd700; color:#ffd700; background:rgba(255,215,0,0.12);">⬡ ЛЮМЕНЫ</span>';
+      } else if (act === 'USER_UPDATE') {
+        actionBadge = '<span class="logo-badge" style="border-color:#00bbf9; color:#00bbf9; background:rgba(0,187,249,0.12);">✏️ ОБНОВЛЕНИЕ</span>';
+      } else {
+        actionBadge = `<strong style="color: var(--accent-cyan); font-family: var(--font-mono); font-size: 0.8rem;">${act}</strong>`;
+      }
+
       tr.innerHTML = `
         <td style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">${timeStr}</td>
-        <td><strong style="color: var(--accent-cyan); font-family: var(--font-mono); font-size: 0.85rem;">${log.action}</strong></td>
-        <td>@${log.user}</td>
-        <td>${log.details}</td>
+        <td>${actionBadge}</td>
+        <td><strong style="color: #fff; font-size: 0.85rem;">@${log.user || 'system'}</strong></td>
+        <td style="color: #cbd5e0; font-size: 0.85rem;">${log.details || ''}</td>
       `;
       tbody.appendChild(tr);
     });

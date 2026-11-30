@@ -644,13 +644,13 @@ class DatabaseEngine {
       this.persistLocally();
     }
 
-    // Always sync users from server API (enables multi-browser registration visibility)
+    // Always sync users and audit logs from server API (enables multi-browser visibility)
     try {
       const serverRes = await fetch('/api/users');
       if (serverRes.ok) {
         const serverJson = await serverRes.json();
-        if (serverJson && serverJson.success && Array.isArray(serverJson.users)) {
-          this.mergeUsersFromServer(serverJson.users);
+        if (serverJson && serverJson.success) {
+          this.mergeUsersFromServer(serverJson.users || [], serverJson.auditLogs || []);
         }
       }
     } catch (e) {
@@ -706,20 +706,37 @@ class DatabaseEngine {
     return this.data?.users || DEFAULT_DATABASE.users;
   }
 
-  mergeUsersFromServer(serverUsers) {
-    if (!Array.isArray(serverUsers) || !this.data) return;
+  mergeUsersFromServer(serverUsers, serverLogs = []) {
+    if (!this.data) return;
     if (!Array.isArray(this.data.users)) this.data.users = [];
 
-    serverUsers.forEach((sUser) => {
-      const idx = this.data.users.findIndex(
-        (u) => u.id === sUser.id || u.username.toLowerCase() === sUser.username.toLowerCase()
-      );
-      if (idx !== -1) {
-        this.data.users[idx] = Object.assign({}, this.data.users[idx], sUser);
-      } else {
-        this.data.users.push(sUser);
-      }
-    });
+    if (Array.isArray(serverUsers)) {
+      serverUsers.forEach((sUser) => {
+        const idx = this.data.users.findIndex(
+          (u) => u.id === sUser.id || u.username.toLowerCase() === sUser.username.toLowerCase()
+        );
+        if (idx !== -1) {
+          this.data.users[idx] = Object.assign({}, this.data.users[idx], sUser);
+        } else {
+          this.data.users.push(sUser);
+        }
+      });
+    }
+
+    // Sync Audit Logs from server
+    if (Array.isArray(serverLogs) && serverLogs.length > 0) {
+      if (!Array.isArray(this.data.auditLogs)) this.data.auditLogs = [];
+      serverLogs.forEach((sLog) => {
+        const exists = this.data.auditLogs.some(
+          (l) => l.id === sLog.id || (l.timestamp === sLog.timestamp && l.action === sLog.action)
+        );
+        if (!exists) {
+          this.data.auditLogs.push(sLog);
+        }
+      });
+      this.data.auditLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    }
+
     this.persistLocally();
     this.notify('users_updated', this.data.users);
   }
@@ -729,8 +746,8 @@ class DatabaseEngine {
       const res = await fetch('/api/users');
       if (res.ok) {
         const json = await res.json();
-        if (json && json.success && Array.isArray(json.users)) {
-          this.mergeUsersFromServer(json.users);
+        if (json && json.success) {
+          this.mergeUsersFromServer(json.users || [], json.auditLogs || []);
           return this.data.users;
         }
       }

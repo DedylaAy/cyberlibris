@@ -45,6 +45,20 @@ def save_database(data):
         sys.stderr.write(f"Error saving database.json: {e}\n")
         return False
 
+def add_server_audit_log(db, action, details, username='system'):
+    logs = db.setdefault('auditLogs', [])
+    log_entry = {
+        'id': f'log_{int(time.time() * 1000)}',
+        'timestamp': datetime.datetime.utcnow().isoformat() + 'Z',
+        'user': username,
+        'action': action,
+        'details': details
+    }
+    logs.insert(0, log_entry)
+    if len(logs) > 300:
+        db['auditLogs'] = logs[:300]
+    return log_entry
+
 class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     timeout = 15
@@ -99,11 +113,23 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         # ----------------------------------------------------
-        # API: Пользователи (Cross-browser sync)
+        # API: Пользователи & Журнал Событий (Cross-browser sync)
         # ----------------------------------------------------
         if parsed_url.path == '/api/users':
             db = load_database()
-            self.send_json({"success": True, "users": db.get("users", [])})
+            self.send_json({
+                "success": True,
+                "users": db.get("users", []),
+                "auditLogs": db.get("auditLogs", [])
+            })
+            return
+
+        if parsed_url.path == '/api/audit-logs':
+            db = load_database()
+            self.send_json({
+                "success": True,
+                "auditLogs": db.get("auditLogs", [])
+            })
             return
 
         if parsed_url.path == '/api/health':
@@ -222,6 +248,7 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
             }
 
             users.append(new_user)
+            add_server_audit_log(db, 'USER_REGISTERED', f'Новый читатель зарегистрирован: @{username} ({display_name})', username)
             save_database(db)
             sys.stderr.write(f"[CyberLibris] Registered new user @{username} ({user_id})\n")
             self.send_json({"success": True, "user": new_user})
@@ -249,7 +276,20 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_json({"success": False, "message": "Неверный пароль!"}, 401)
                 return
 
+            add_server_audit_log(db, 'USER_LOGIN', f'Вход в систему: @{found.get("username")} ({found.get("role", "user").upper()})', found.get('username'))
+            save_database(db)
             self.send_json({"success": True, "user": found})
+            return
+
+        # ----------------------------------------------------
+        # API: Выход пользователя (фиксация в журнале)
+        # ----------------------------------------------------
+        if parsed_url.path == '/api/logout':
+            username = str(payload.get('username', 'reader')).strip()
+            db = load_database()
+            add_server_audit_log(db, 'USER_LOGOUT', f'Выход читателя: @{username}', username)
+            save_database(db)
+            self.send_json({"success": True})
             return
 
         # ----------------------------------------------------
@@ -279,8 +319,10 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
 
             if new_role:
                 target['role'] = new_role
+                add_server_audit_log(db, 'USER_ROLE_CHANGED', f'Роль @{target.get("username")} изменена на [{new_role.upper()}]', 'ded')
             if lumens_delta is not None:
                 target['lumens'] = max(0, (target.get('lumens', 0) or 0) + int(lumens_delta))
+                add_server_audit_log(db, 'LUMENS_GRANTED', f'Начислено +{lumens_delta} ⬡ читателю @{target.get("username")} (Баланс: {target["lumens"]} ⬡)', 'ded')
 
             save_database(db)
             self.send_json({"success": True, "user": target})

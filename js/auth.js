@@ -269,7 +269,18 @@ class AuthManager {
   }
 
   logout() {
-    window.dbEngine.addAuditLog('USER_LOGOUT', `Выход: @${this.currentUser?.username}`, this.currentUser?.username);
+    const uName = this.currentUser?.username;
+    try {
+      if (uName) {
+        fetch('/api/logout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: uName })
+        }).catch(() => {});
+      }
+    } catch (e) {}
+
+    window.dbEngine.addAuditLog('USER_LOGOUT', `Выход читателя: @${uName || 'reader'}`, uName || 'reader');
     this.currentUser = null;
     localStorage.removeItem(this.sessionKey);
     this.notifyAuth('logout');

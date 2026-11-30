@@ -296,7 +296,7 @@
       "motto": "Только начинаю путь в мире книг...",
       "level": 1,
       "xp": 0,
-      "lumens": 450,
+      "lumens": 750,
       "registeredAt": "2026-11-30T21:50:01.536953Z",
       "stats": {
         "booksRead": 0,
@@ -653,6 +653,13 @@
     ]
   },
   "auditLogs": [
+    {
+      "id": "log_1796077876249",
+      "timestamp": "2026-11-30T22:31:16.249993Z",
+      "user": "ded",
+      "action": "LUMENS_GRANTED",
+      "details": "Начислено +300 ⬡ читателю @ivan_reader (Баланс: 750 ⬡)"
+    },
     {
       "id": "log_init",
       "timestamp": "2026-11-23T16:00:00Z",
