@@ -52,6 +52,19 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
         parsed_url = urllib.parse.urlparse(self.path)
         params = urllib.parse.parse_qs(parsed_url.query)
 
+        # Health check for remote hosting platforms (Render, etc.)
+        if parsed_url.path == '/health':
+            response_bytes = json.dumps(
+                {"status": "ok", "service": "CyberLibris"},
+                ensure_ascii=False
+            ).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Content-Length', str(len(response_bytes)))
+            self.end_headers()
+            self.wfile.write(response_bytes)
+            return
+
         # ----------------------------------------------------
         # API: Потоковая ретрансляция книги из внешнего источника
         # ----------------------------------------------------
@@ -138,36 +151,50 @@ class IPv4ThreadingServer(http.server.ThreadingHTTPServer):
     allow_reuse_address = True
 
 def run_server(port):
-    # Try Dual-Stack first (IPv6 + IPv4), fallback to IPv4
+    # Cloud hosts provide PORT and expect the service to bind to 0.0.0.0.
+    if os.environ.get("PORT", "").isdigit():
+        try:
+            return IPv4ThreadingServer(('0.0.0.0', port), CyberLibrisHandler)
+        except Exception as exc:
+            print(f"[Server] Could not bind to hosting port {port}: {exc}")
+            return None
+
+    # Local development: prefer dual-stack, then fall back to IPv4.
     try:
-        httpd = DualStackThreadingServer(('::', port), CyberLibrisHandler)
-        return httpd
+        return DualStackThreadingServer(('::', port), CyberLibrisHandler)
     except Exception:
         try:
-            httpd = IPv4ThreadingServer(('0.0.0.0', port), CyberLibrisHandler)
-            return httpd
-        except Exception:
+            return IPv4ThreadingServer(('0.0.0.0', port), CyberLibrisHandler)
+        except Exception as exc:
+            print(f"[Server] Could not bind to port {port}: {exc}")
             return None
 
 def main():
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    target_port = PORT
+
+    # Hosting platforms (including Render) provide the required port in PORT.
+    env_port = os.environ.get("PORT", "").strip()
+    target_port = int(env_port) if env_port.isdigit() else PORT
+
+    # An explicit command-line argument is useful for local development.
     if len(sys.argv) > 1 and sys.argv[1].isdigit():
         target_port = int(sys.argv[1])
 
     httpd = run_server(target_port)
-    if not httpd:
-        for p in range(8081, 8090):
-            httpd = run_server(p)
+
+    # Keep local fallback ports, but never silently switch away from a cloud PORT.
+    if not httpd and not env_port:
+        for fallback_port in range(8081, 8090):
+            httpd = run_server(fallback_port)
             if httpd:
-                target_port = p
+                target_port = fallback_port
                 break
 
     if not httpd:
-        print(f"Error: Could not bind to port {PORT} or fallback ports.")
+        print(f"Error: Could not bind to required port {target_port}.")
         sys.exit(1)
 
-    print(f"CyberLibris server running at http://127.0.0.1:{target_port} (and http://localhost:{target_port})")
+    print(f"CyberLibris server running on 0.0.0.0:{target_port}")
     sys.stdout.flush()
     try:
         httpd.serve_forever()
