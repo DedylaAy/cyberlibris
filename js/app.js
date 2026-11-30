@@ -193,6 +193,11 @@ class AppController {
       this.switchView('library');
     });
 
+    // Creator Admin button in header
+    document.getElementById('btn-header-admin')?.addEventListener('click', () => {
+      this.switchView('admin');
+    });
+
     // Quick Theme Switcher Button in header
     document.getElementById('btn-quick-theme')?.addEventListener('click', () => {
       this.cycleNextTheme();

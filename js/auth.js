@@ -139,17 +139,20 @@ class AuthManager {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: uTrim, password: pTrim })
       });
-      const data = await res.json();
-      if (data && data.success && data.user) {
-        window.dbEngine.mergeUsersFromServer([data.user]);
-        const syncedUser = window.dbEngine.getUser(data.user.id) || data.user;
-        this.currentUser = syncedUser;
-        localStorage.setItem(this.sessionKey, syncedUser.id);
-        window.dbEngine.addAuditLog('USER_LOGIN', `Вход: @${syncedUser.username} (${syncedUser.role.toUpperCase()})`, syncedUser.username);
-        this.notifyAuth('login');
-        return { success: true, user: this.currentUser };
-      } else if (data && !data.success) {
-        return { success: false, message: data.message || 'Неверный логин или пароль!' };
+      const cType = res.headers.get('content-type') || '';
+      if (res.ok && cType.includes('application/json')) {
+        const data = await res.json();
+        if (data && data.success && data.user) {
+          window.dbEngine.mergeUsersFromServer([data.user]);
+          const syncedUser = window.dbEngine.getUser(data.user.id) || data.user;
+          this.currentUser = syncedUser;
+          localStorage.setItem(this.sessionKey, syncedUser.id);
+          window.dbEngine.addAuditLog('USER_LOGIN', `Вход: @${syncedUser.username} (${syncedUser.role.toUpperCase()})`, syncedUser.username);
+          this.notifyAuth('login');
+          return { success: true, user: this.currentUser };
+        } else if (data && !data.success) {
+          return { success: false, message: data.message || 'Неверный логин или пароль!' };
+        }
       }
     } catch (e) {
       // Offline fallback
@@ -199,17 +202,20 @@ class AuthManager {
           avatar: avatar || '🌱'
         })
       });
-      const data = await res.json();
-      if (data && data.success && data.user) {
-        const newUser = data.user;
-        window.dbEngine.mergeUsersFromServer([newUser]);
-        this.currentUser = window.dbEngine.getUser(newUser.id) || newUser;
-        localStorage.setItem(this.sessionKey, this.currentUser.id);
-        window.dbEngine.addAuditLog('USER_REGISTERED', `Новый читатель: @${newUser.username}`, newUser.username);
-        this.notifyAuth('register');
-        return { success: true, user: this.currentUser };
-      } else if (data && !data.success) {
-        return { success: false, message: data.message || 'Ошибка регистрации!' };
+      const cType = res.headers.get('content-type') || '';
+      if (res.ok && cType.includes('application/json')) {
+        const data = await res.json();
+        if (data && data.success && data.user) {
+          const newUser = data.user;
+          window.dbEngine.mergeUsersFromServer([newUser]);
+          this.currentUser = window.dbEngine.getUser(newUser.id) || newUser;
+          localStorage.setItem(this.sessionKey, this.currentUser.id);
+          window.dbEngine.addAuditLog('USER_REGISTERED', `Новый читатель: @${newUser.username}`, newUser.username);
+          this.notifyAuth('register');
+          return { success: true, user: this.currentUser };
+        } else if (data && !data.success) {
+          return { success: false, message: data.message || 'Ошибка регистрации!' };
+        }
       }
     } catch (e) {
       console.warn('Backend register unavailable, using local DB:', e);
@@ -545,6 +551,11 @@ class AuthManager {
               </div>
 
               <div class="steam-drop-actions-list">
+                ${this.isAdmin() ? `
+                  <button class="steam-drop-item" data-action="admin" style="background: linear-gradient(135deg, rgba(255,215,0,0.22), rgba(255,145,0,0.18)); border: 1.5px solid #ffd700; color: #ffd700; font-weight: 800; margin-bottom: 0.6rem; border-radius: 6px; box-shadow: 0 0 12px rgba(255,215,0,0.25);">
+                    <span class="steam-drop-item-icon">👑</span> <span>Панель Создателя (Админка)</span>
+                  </button>
+                ` : ''}
                 <button class="steam-drop-item" data-action="profile">
                   <span class="steam-drop-item-icon">👤</span> <span>Мой профиль читателя</span>
                 </button>
@@ -627,7 +638,9 @@ class AuthManager {
         dropdown.classList.remove('open');
         trigger.classList.remove('active');
 
-        if (action === 'profile') {
+        if (action === 'admin') {
+          window.app?.switchView?.('admin');
+        } else if (action === 'profile') {
           window.app?.switchView?.('profile');
         } else if (action === 'profile-edit') {
           window.app?.switchView?.('profile-edit');

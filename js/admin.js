@@ -124,43 +124,80 @@ class AdminEngine {
     if (cmd === 'ping') {
       const start = performance.now();
       try {
-        const res = await fetch('/api/health');
+        const res = await fetch('/api/health').catch(() => null);
         const elapsed = Math.round(performance.now() - start);
-        const data = await res.json();
-        this.printCLILine(`✓ PONG: HTTP ${res.status} | Задержка: ${elapsed}мс | Статус сервера: ${data.status || 'OK'}`, '#00ff88');
+        if (res && res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
+          const data = await res.json();
+          this.printCLILine(`✓ PONG: HTTP ${res.status} | Задержка: ${elapsed}мс | Статус: ${data.status || 'OK'}`, '#00ff88');
+        } else {
+          // GitHub Pages static ping
+          const dbRes = await fetch('database.json').catch(() => null);
+          const elapsed2 = Math.round(performance.now() - start);
+          if (dbRes && dbRes.ok) {
+            this.printCLILine(`✓ PONG: Сервер GitHub Pages | Отклик: ${elapsed2}мс | Статус: ONLINE (Static CDN)`, '#00ff88');
+          } else {
+            this.printCLILine(`✓ PONG: Локальный клиент | Отклик: ${elapsed2}мс | Статус: ONLINE`, '#00ff88');
+          }
+        }
       } catch (err) {
-        this.printCLILine(`✗ Ошибка соединения с сервером: ${err.message}`, '#ff4444');
+        this.printCLILine(`✗ Ошибка пинга: ${err.message}`, '#ff4444');
       }
       return;
     }
 
     if (cmd === 'users') {
-      this.printCLILine('Запрос пользователей с сервера...', '#718096');
+      this.printCLILine('Запрос пользователей...', '#718096');
       try {
-        const res = await fetch('/api/users');
-        const data = await res.json();
-        if (data && data.success && Array.isArray(data.users)) {
-          let output = `<table style="width:100%; border-collapse:collapse; margin-top:0.4rem; font-size:0.78rem;">
-            <tr style="color:var(--accent-cyan); border-bottom:1px solid rgba(255,255,255,0.1); text-align:left;">
-              <th style="padding:2px 6px;">ID</th><th style="padding:2px 6px;">Логин</th><th style="padding:2px 6px;">Роль</th><th style="padding:2px 6px;">Ур.</th><th style="padding:2px 6px;">Люмены</th>
-            </tr>`;
-          data.users.forEach(u => {
-            output += `
-              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-                <td style="padding:2px 6px; color:#718096;">${u.id}</td>
-                <td style="padding:2px 6px; color:#fff; font-weight:700;">@${u.username}</td>
-                <td style="padding:2px 6px; color:${u.role === 'creator' ? '#ffd700' : u.role === 'admin' ? '#00f0ff' : '#a0aec0'};">${u.role.toUpperCase()}</td>
-                <td style="padding:2px 6px;">${u.level || 1}</td>
-                <td style="padding:2px 6px; color:#ffd700;">${u.lumens || 0} ⬡</td>
-              </tr>
-            `;
-          });
-          output += '</table>';
-          this.printCLILine(output);
-          this.printCLILine(`Всего пользователей в БД: ${data.users.length}`, '#00ff88');
-        } else {
-          this.printCLILine('Ошибка получения списка пользователей', '#ff4444');
+        let users = [];
+        let sourceLabel = 'REST API';
+        try {
+          const res = await fetch('/api/users');
+          const contentType = res.headers.get('content-type') || '';
+          if (res.ok && contentType.includes('application/json')) {
+            const data = await res.json();
+            if (data && data.success && Array.isArray(data.users)) {
+              users = data.users;
+            }
+          }
+        } catch (e) {}
+
+        // Fallback for GitHub Pages static hosting
+        if (users.length === 0) {
+          try {
+            const dbRes = await fetch('database.json');
+            if (dbRes.ok) {
+              const dbData = await dbRes.json();
+              if (dbData && Array.isArray(dbData.users)) {
+                users = dbData.users;
+                sourceLabel = 'GitHub Pages (database.json)';
+              }
+            }
+          } catch (e) {}
         }
+
+        if (users.length === 0) {
+          users = window.dbEngine.getUsers();
+          sourceLabel = 'Локальная память';
+        }
+
+        let output = `<table style="width:100%; border-collapse:collapse; margin-top:0.4rem; font-size:0.78rem;">
+          <tr style="color:var(--accent-cyan); border-bottom:1px solid rgba(255,255,255,0.1); text-align:left;">
+            <th style="padding:2px 6px;">ID</th><th style="padding:2px 6px;">Логин</th><th style="padding:2px 6px;">Роль</th><th style="padding:2px 6px;">Ур.</th><th style="padding:2px 6px;">Люмены</th>
+          </tr>`;
+        users.forEach(u => {
+          output += `
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+              <td style="padding:2px 6px; color:#718096;">${u.id}</td>
+              <td style="padding:2px 6px; color:#fff; font-weight:700;">@${u.username}</td>
+              <td style="padding:2px 6px; color:${u.role === 'creator' ? '#ffd700' : u.role === 'admin' ? '#00f0ff' : '#a0aec0'};">${(u.role || 'user').toUpperCase()}</td>
+              <td style="padding:2px 6px;">${u.level || 1}</td>
+              <td style="padding:2px 6px; color:#ffd700;">${u.lumens || 0} ⬡</td>
+            </tr>
+          `;
+        });
+        output += '</table>';
+        this.printCLILine(output);
+        this.printCLILine(`✓ Успешно получено пользователей: ${users.length} [Источник: ${sourceLabel}]`, '#00ff88');
       } catch (err) {
         this.printCLILine(`Ошибка запроса: ${err.message}`, '#ff4444');
       }
@@ -174,22 +211,22 @@ class AdminEngine {
         this.printCLILine('Синтаксис: grant <логин> <количество_люменов> (например: <code>grant ivan_reader 300</code>)', '#ffaa00');
         return;
       }
+      const user = window.dbEngine.getUsers().find(u => u.username.toLowerCase() === username.toLowerCase());
+      if (!user) {
+        this.printCLILine(`✗ Пользователь @${username} не найден`, '#ff4444');
+        return;
+      }
+      user.lumens = (user.lumens || 0) + amount;
       try {
-        const res = await fetch('/api/users/update', {
+        fetch('/api/users/update', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: username, lumensDelta: amount })
-        });
-        const data = await res.json();
-        if (data && data.success && data.user) {
-          this.printCLILine(`✓ Успешно начислено +${amount} Люменов читателю @${username}. Новый баланс: ${data.user.lumens} ⬡`, '#00ff88');
-          await this.renderAdminView();
-        } else {
-          this.printCLILine(`✗ Ошибка: ${data.message || 'Пользователь не найден'}`, '#ff4444');
-        }
-      } catch (err) {
-        this.printCLILine(`✗ Сетевая ошибка: ${err.message}`, '#ff4444');
-      }
+          body: JSON.stringify({ userId: user.id, lumensDelta: amount })
+        }).catch(() => {});
+      } catch (e) {}
+      window.dbEngine.saveUser(user);
+      this.printCLILine(`✓ Успешно начислено +${amount} Люменов читателю @${user.username}. Новый баланс: ${user.lumens} ⬡`, '#00ff88');
+      await this.renderAdminView();
       return;
     }
 
@@ -201,22 +238,22 @@ class AdminEngine {
         this.printCLILine(`Синтаксис: setrole <логин> <роль> (допустимые роли: ${validRoles.join(', ')})`, '#ffaa00');
         return;
       }
+      const user = window.dbEngine.getUsers().find(u => u.username.toLowerCase() === username.toLowerCase());
+      if (!user) {
+        this.printCLILine(`✗ Пользователь @${username} не найден`, '#ff4444');
+        return;
+      }
+      user.role = newRole;
       try {
-        const res = await fetch('/api/users/update', {
+        fetch('/api/users/update', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: username, role: newRole })
-        });
-        const data = await res.json();
-        if (data && data.success && data.user) {
-          this.printCLILine(`✓ Роль пользователя @${username} успешно изменена на [${newRole.toUpperCase()}]`, '#00ff88');
-          await this.renderAdminView();
-        } else {
-          this.printCLILine(`✗ Ошибка изменения роли: ${data.message || 'Не удалось применить'}`, '#ff4444');
-        }
-      } catch (err) {
-        this.printCLILine(`✗ Ошибка: ${err.message}`, '#ff4444');
-      }
+          body: JSON.stringify({ userId: user.id, role: newRole })
+        }).catch(() => {});
+      } catch (e) {}
+      window.dbEngine.saveUser(user);
+      this.printCLILine(`✓ Роль пользователя @${user.username} изменена на [${newRole.toUpperCase()}]`, '#00ff88');
+      await this.renderAdminView();
       return;
     }
 

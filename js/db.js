@@ -646,11 +646,21 @@ class DatabaseEngine {
 
     // Always sync users and audit logs from server API (enables multi-browser visibility)
     try {
-      const serverRes = await fetch('/api/users');
-      if (serverRes.ok) {
+      const serverRes = await fetch('/api/users').catch(() => null);
+      const sContentType = serverRes?.headers?.get('content-type') || '';
+      if (serverRes && serverRes.ok && sContentType.includes('application/json')) {
         const serverJson = await serverRes.json();
         if (serverJson && serverJson.success) {
           this.mergeUsersFromServer(serverJson.users || [], serverJson.auditLogs || []);
+        }
+      } else {
+        // Fallback for GitHub Pages static CDN
+        const dbRes = await fetch('database.json').catch(() => null);
+        if (dbRes && dbRes.ok) {
+          const dbJson = await dbRes.json();
+          if (dbJson && Array.isArray(dbJson.users)) {
+            this.mergeUsersFromServer(dbJson.users, dbJson.auditLogs || []);
+          }
         }
       }
     } catch (e) {
@@ -744,16 +754,28 @@ class DatabaseEngine {
   async refreshUsersFromServer() {
     try {
       const res = await fetch('/api/users');
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const json = await res.json();
         if (json && json.success) {
           this.mergeUsersFromServer(json.users || [], json.auditLogs || []);
           return this.data.users;
         }
       }
-    } catch (e) {
-      console.warn('refreshUsersFromServer failed:', e);
-    }
+    } catch (e) {}
+
+    // Fallback for GitHub Pages static hosting: load database.json directly
+    try {
+      const dbRes = await fetch('database.json');
+      if (dbRes.ok) {
+        const dbJson = await dbRes.json();
+        if (dbJson && Array.isArray(dbJson.users)) {
+          this.mergeUsersFromServer(dbJson.users, dbJson.auditLogs || []);
+          return this.data.users;
+        }
+      }
+    } catch (e) {}
+
     return this.getUsers();
   }
 
