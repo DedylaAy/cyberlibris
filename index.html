@@ -2611,6 +2611,29 @@
           </div>
         </div>
 
+        <!-- Interactive Admin Terminal CLI (Прямой командный интерфейс к БД) -->
+        <div class="admin-terminal-wrap" style="margin: 1.5rem 0 2.5rem; background: #060911; border: 1px solid var(--accent-cyan); border-radius: 8px; box-shadow: 0 0 25px rgba(0, 240, 255, 0.12); font-family: var(--font-mono); overflow: hidden;">
+          <div style="background: rgba(0, 240, 255, 0.08); padding: 0.65rem 1rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0, 240, 255, 0.2);">
+            <div style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; font-weight: 700; color: var(--accent-cyan);">
+              <span>💻</span> <span>CYBERLIBRIS ROOT CONSOLE (REST & DB CLI)</span>
+              <span class="logo-badge" style="border-color: #00ff88; color: #00ff88; background: rgba(0,255,136,0.1); font-size: 0.68rem;">ONLINE</span>
+            </div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">Команды: <code>help</code>, <code>users</code>, <code>grant</code>, <code>setrole</code>, <code>db</code>, <code>clear</code></div>
+          </div>
+          <div id="admin-cli-output" style="padding: 1rem; max-height: 220px; min-height: 120px; overflow-y: auto; font-size: 0.82rem; line-height: 1.55; color: #a0aec0; background: rgba(0,0,0,0.5);">
+            <div style="color: #00ff88;">[CYBER-CLI v3.2] Терминал прямого управления базой данных активирован.</div>
+            <div>Сессия: <strong style="color: #ffd700;">Создатель (ded)</strong>. Сервер: <code>http://127.0.0.1:8080/</code> (dual-stack IPv4/IPv6).</div>
+            <div style="color: var(--text-muted);">Введите <code>help</code> для просмотра доступных команд или отправляйте прямые запросы.</div>
+          </div>
+          <form id="admin-cli-form" style="display: flex; border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(10, 15, 25, 0.9); margin: 0;">
+            <span style="padding: 0.7rem 0.85rem; color: var(--accent-cyan); font-weight: 700; font-size: 0.85rem; user-select: none;">ded@cyberlibris:~$</span>
+            <input type="text" id="admin-cli-input" placeholder="Введите команду (например: users или grant ivan_reader 300)..." autocomplete="off" style="flex: 1; background: transparent; border: none; outline: none; color: #fff; font-family: var(--font-mono); font-size: 0.85rem; padding: 0.7rem 0.2rem;">
+            <button type="submit" class="btn btn-primary btn-sm" id="btn-admin-cli-exec" style="margin: 0.35rem 0.6rem; border-radius: 4px; padding: 0.3rem 0.9rem; font-size: 0.8rem;">
+              Выполнить ↵
+            </button>
+          </form>
+        </div>
+
         <!-- Book Management Table -->
         <h3 style="font-size: 1.3rem; font-weight: 800; margin: 2rem 0 1rem;">Реестр Произведений Каталога</h3>
         <div class="cyber-table-wrap" style="margin-bottom: 2.5rem;">

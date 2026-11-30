@@ -38,6 +38,188 @@ class AdminEngine {
       window.auth.recoverCreatorRights();
       this.renderAdminView();
     });
+
+    // Root Terminal CLI Bindings
+    this.bindCLI();
+  }
+
+  bindCLI() {
+    const form = document.getElementById('admin-cli-form');
+    const input = document.getElementById('admin-cli-input');
+    if (!form || !input) return;
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cmd = input.value.trim();
+      if (!cmd) return;
+      input.value = '';
+      this.execCLICommand(cmd);
+    });
+  }
+
+  printCLILine(html, color = '#a0aec0') {
+    const out = document.getElementById('admin-cli-output');
+    if (!out) return;
+    const row = document.createElement('div');
+    row.style.color = color;
+    row.innerHTML = html;
+    out.appendChild(row);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  async execCLICommand(cmdStr) {
+    this.printCLILine(`<span style="color:var(--accent-cyan); font-weight:700;">ded@cyberlibris:~$</span> <span style="color:#fff;">${cmdStr}</span>`);
+    const parts = cmdStr.split(/\s+/);
+    const cmd = parts[0].toLowerCase();
+    const args = parts.slice(1);
+
+    if (cmd === 'help') {
+      this.printCLILine(`
+        <div style="color: #00ff88; font-weight: 700; margin-top: 0.3rem;">Доступные команды командной строки CyberLibris:</div>
+        <div>• <strong style="color:#00f0ff;">users</strong> — Получить список всех пользователей из базы данных</div>
+        <div>• <strong style="color:#00f0ff;">grant &lt;username&gt; &lt;amount&gt;</strong> — Начислить Люмены (например: <code>grant ivan_reader 500</code>)</div>
+        <div>• <strong style="color:#00f0ff;">setrole &lt;username&gt; &lt;role&gt;</strong> — Назначить роль (user, moderator, admin, owner)</div>
+        <div>• <strong style="color:#00f0ff;">db</strong> — Сводка по состоянию базы данных JSON</div>
+        <div>• <strong style="color:#00f0ff;">ping</strong> — Проверить связь с сервером и задержку REST API</div>
+        <div>• <strong style="color:#00f0ff;">curl &lt;path&gt;</strong> — Отправить прямой GET-запрос к API (например: <code>curl /api/users</code>)</div>
+        <div>• <strong style="color:#00f0ff;">clear</strong> — Очистить терминал</div>
+      `);
+      return;
+    }
+
+    if (cmd === 'clear') {
+      const out = document.getElementById('admin-cli-output');
+      if (out) out.innerHTML = '';
+      this.printCLILine('[CYBER-CLI] Консоль очищена. Введите <code>help</code> для списка команд.', '#718096');
+      return;
+    }
+
+    if (cmd === 'ping') {
+      const start = performance.now();
+      try {
+        const res = await fetch('/api/health');
+        const elapsed = Math.round(performance.now() - start);
+        const data = await res.json();
+        this.printCLILine(`✓ PONG: HTTP ${res.status} | Задержка: ${elapsed}мс | Статус сервера: ${data.status || 'OK'}`, '#00ff88');
+      } catch (err) {
+        this.printCLILine(`✗ Ошибка соединения с сервером: ${err.message}`, '#ff4444');
+      }
+      return;
+    }
+
+    if (cmd === 'users') {
+      this.printCLILine('Запрос пользователей с сервера...', '#718096');
+      try {
+        const res = await fetch('/api/users');
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.users)) {
+          let output = `<table style="width:100%; border-collapse:collapse; margin-top:0.4rem; font-size:0.78rem;">
+            <tr style="color:var(--accent-cyan); border-bottom:1px solid rgba(255,255,255,0.1); text-align:left;">
+              <th style="padding:2px 6px;">ID</th><th style="padding:2px 6px;">Логин</th><th style="padding:2px 6px;">Роль</th><th style="padding:2px 6px;">Ур.</th><th style="padding:2px 6px;">Люмены</th>
+            </tr>`;
+          data.users.forEach(u => {
+            output += `
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:2px 6px; color:#718096;">${u.id}</td>
+                <td style="padding:2px 6px; color:#fff; font-weight:700;">@${u.username}</td>
+                <td style="padding:2px 6px; color:${u.role === 'creator' ? '#ffd700' : u.role === 'admin' ? '#00f0ff' : '#a0aec0'};">${u.role.toUpperCase()}</td>
+                <td style="padding:2px 6px;">${u.level || 1}</td>
+                <td style="padding:2px 6px; color:#ffd700;">${u.lumens || 0} ⬡</td>
+              </tr>
+            `;
+          });
+          output += '</table>';
+          this.printCLILine(output);
+          this.printCLILine(`Всего пользователей в БД: ${data.users.length}`, '#00ff88');
+        } else {
+          this.printCLILine('Ошибка получения списка пользователей', '#ff4444');
+        }
+      } catch (err) {
+        this.printCLILine(`Ошибка запроса: ${err.message}`, '#ff4444');
+      }
+      return;
+    }
+
+    if (cmd === 'grant') {
+      const username = (args[0] || '').replace(/^@/, '');
+      const amount = parseInt(args[1], 10);
+      if (!username || isNaN(amount) || amount <= 0) {
+        this.printCLILine('Синтаксис: grant <логин> <количество_люменов> (например: <code>grant ivan_reader 300</code>)', '#ffaa00');
+        return;
+      }
+      try {
+        const res = await fetch('/api/users/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: username, lumensDelta: amount })
+        });
+        const data = await res.json();
+        if (data && data.success && data.user) {
+          this.printCLILine(`✓ Успешно начислено +${amount} Люменов читателю @${username}. Новый баланс: ${data.user.lumens} ⬡`, '#00ff88');
+          await this.renderAdminView();
+        } else {
+          this.printCLILine(`✗ Ошибка: ${data.message || 'Пользователь не найден'}`, '#ff4444');
+        }
+      } catch (err) {
+        this.printCLILine(`✗ Сетевая ошибка: ${err.message}`, '#ff4444');
+      }
+      return;
+    }
+
+    if (cmd === 'setrole') {
+      const username = (args[0] || '').replace(/^@/, '');
+      const newRole = (args[1] || '').toLowerCase();
+      const validRoles = ['user', 'moderator', 'admin', 'owner', 'creator'];
+      if (!username || !validRoles.includes(newRole)) {
+        this.printCLILine(`Синтаксис: setrole <логин> <роль> (допустимые роли: ${validRoles.join(', ')})`, '#ffaa00');
+        return;
+      }
+      try {
+        const res = await fetch('/api/users/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: username, role: newRole })
+        });
+        const data = await res.json();
+        if (data && data.success && data.user) {
+          this.printCLILine(`✓ Роль пользователя @${username} успешно изменена на [${newRole.toUpperCase()}]`, '#00ff88');
+          await this.renderAdminView();
+        } else {
+          this.printCLILine(`✗ Ошибка изменения роли: ${data.message || 'Не удалось применить'}`, '#ff4444');
+        }
+      } catch (err) {
+        this.printCLILine(`✗ Ошибка: ${err.message}`, '#ff4444');
+      }
+      return;
+    }
+
+    if (cmd === 'db') {
+      const db = window.dbEngine.data || {};
+      const users = window.dbEngine.getUsers();
+      const books = window.dbEngine.getBooks();
+      const sizeKb = (new Blob([JSON.stringify(db)]).size / 1024).toFixed(1);
+      this.printCLILine(`
+        <div>• Версия схемы: <strong>${db.meta?.version || '3.2.0'}</strong></div>
+        <div>• Всего книг: <strong>${books.length}</strong> | Читателей: <strong>${users.length}</strong></div>
+        <div>• Локальный размер файла базы: <strong>${sizeKb} КБ</strong></div>
+        <div>• Файл базы: <code>c:\\...\\database.json</code></div>
+      `, '#a0aec0');
+      return;
+    }
+
+    if (cmd === 'curl') {
+      const path = args[0] || '/api/users';
+      try {
+        const res = await fetch(path);
+        const text = await res.text();
+        this.printCLILine(`HTTP ${res.status} OK:\n<pre style="max-height:120px; overflow-y:auto; color:#cbd5e0;">${text.slice(0, 1000)}</pre>`, '#00ff88');
+      } catch (err) {
+        this.printCLILine(`curl error: ${err.message}`, '#ff4444');
+      }
+      return;
+    }
+
+    this.printCLILine(`Команда не распознана: "${cmd}". Введите <strong style="color:var(--accent-cyan);">help</strong> для списка поддерживаемых команд.`, '#ff4444');
   }
 
   async renderAdminView() {
