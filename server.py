@@ -234,6 +234,7 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
                 "avatar": avatar,
                 "avatarFrame": "frame-default",
                 "profileBg": "bg-starter",
+                "customBg": "theme-steam",
                 "particleShape": "dust",
                 "title": "🌱 Новичок Библиотеки",
                 "motto": "Только начинаю путь в мире книг...",
@@ -253,8 +254,12 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
                 "badges": ["book_first_page"],
                 "unlockedCosmetics": {
                     "frames": ["frame-default"],
-                    "backgrounds": ["bg-starter"],
-                    "titles": ["🌱 Новичок Библиотеки"]
+                    "backgrounds": ["theme-steam"],
+                    "profileBgs": ["bg-starter"],
+                    "ambients": ["off"],
+                    "particles": ["dust", "auto"],
+                    "avatars": [avatar, "📖"],
+                    "titles": ["novice", "🌱 Новичок Библиотеки"]
                 },
                 "readingProgress": {},
                 "bookmarks": [],
@@ -313,7 +318,9 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
             user_id = payload.get('userId')
             new_role = payload.get('role')
             lumens_delta = payload.get('lumensDelta')
+            lumens_abs = payload.get('lumens')
             friends_list = payload.get('friends')
+            unlocked_cosmetics = payload.get('unlockedCosmetics')
 
             db = load_database()
             users = db.get('users', [])
@@ -324,8 +331,13 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
                     break
 
             if not target:
-                self.send_json({"success": False, "message": "Пользователь не найден"}, 404)
-                return
+                snapshot = payload.get('userSnapshot')
+                if isinstance(snapshot, dict) and (snapshot.get('id') == user_id or snapshot.get('username') == user_id):
+                    target = dict(snapshot)
+                    users.append(target)
+                else:
+                    self.send_json({"success": False, "message": "Пользователь не найден"}, 404)
+                    return
 
             # Защита Создателя от изменения роли
             if target.get('username', '').lower() == 'ded' and new_role and new_role != 'creator':
@@ -338,8 +350,12 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
             if lumens_delta is not None:
                 target['lumens'] = max(0, (target.get('lumens', 0) or 0) + int(lumens_delta))
                 add_server_audit_log(db, 'LUMENS_GRANTED', f'Начислено +{lumens_delta} ⬡ читателю @{target.get("username")} (Баланс: {target["lumens"]} ⬡)', 'ded')
+            if lumens_abs is not None:
+                target['lumens'] = max(0, int(lumens_abs))
             if isinstance(friends_list, list):
                 target['friends'] = [str(f) for f in friends_list]
+            if isinstance(unlocked_cosmetics, dict):
+                target['unlockedCosmetics'] = unlocked_cosmetics
 
             save_database(db)
             self.send_json({"success": True, "user": target})

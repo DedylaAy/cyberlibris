@@ -3884,39 +3884,45 @@ class AppController {
     // 5. Avatar Glyph Grid
     document.querySelectorAll('#studio-avatars-grid .studio-avatar-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        document.querySelectorAll('#studio-avatars-grid .studio-avatar-btn').forEach(b => b.classList.remove('active'));
-        e.currentTarget.classList.add('active');
         const avatar = e.currentTarget.dataset.avatar;
-        this.studioSelectedAvatar = avatar;
-        const glyph = document.getElementById('preview-studio-avatar-glyph');
-        if (glyph) glyph.textContent = avatar;
-        if (window.soundEngine) window.soundEngine.playClick();
+        this.ensureUnlockedOrPurchase('avatars', avatar, () => {
+          document.querySelectorAll('#studio-avatars-grid .studio-avatar-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          this.studioSelectedAvatar = avatar;
+          const glyph = document.getElementById('preview-studio-avatar-glyph');
+          if (glyph) glyph.textContent = avatar;
+          if (window.soundEngine) window.soundEngine.playClick();
+        });
       });
     });
 
     // 6. Neon Avatar Frame Options
     document.querySelectorAll('#studio-frames-grid .studio-opt-card').forEach(card => {
       card.addEventListener('click', (e) => {
-        document.querySelectorAll('#studio-frames-grid .studio-opt-card').forEach(b => b.classList.remove('active'));
-        e.currentTarget.classList.add('active');
         const frame = e.currentTarget.dataset.frame;
-        this.studioSelectedFrame = frame;
-        const wrap = document.getElementById('preview-studio-avatar-wrap');
-        if (wrap) wrap.className = `avatar-frame-wrap preview-avatar-large ${frame}`;
-        if (window.soundEngine) window.soundEngine.playClick();
+        this.ensureUnlockedOrPurchase('frames', frame, () => {
+          document.querySelectorAll('#studio-frames-grid .studio-opt-card').forEach(b => b.classList.remove('active'));
+          card.classList.add('active');
+          this.studioSelectedFrame = frame;
+          const wrap = document.getElementById('preview-studio-avatar-wrap');
+          if (wrap) wrap.className = `avatar-frame-wrap preview-avatar-large ${frame}`;
+          if (window.soundEngine) window.soundEngine.playClick();
+        });
       });
     });
 
-    // 7. Backdrop Swatches (Steam Themes)
+    // 7. Backdrop Swatches (Steam Profile Backdrops)
     document.querySelectorAll('#studio-themes-grid .studio-opt-card').forEach(card => {
       card.addEventListener('click', (e) => {
-        document.querySelectorAll('#studio-themes-grid .studio-opt-card').forEach(b => b.classList.remove('active'));
-        e.currentTarget.classList.add('active');
         const bg = e.currentTarget.dataset.bg;
-        this.studioSelectedBg = bg;
-        const ambient = document.getElementById('preview-studio-ambient-bg');
-        if (ambient) ambient.className = `steam-profile-ambient-bg ${bg}`;
-        if (window.soundEngine) window.soundEngine.playClick();
+        this.ensureUnlockedOrPurchase('profileBgs', bg, () => {
+          document.querySelectorAll('#studio-themes-grid .studio-opt-card').forEach(b => b.classList.remove('active'));
+          card.classList.add('active');
+          this.studioSelectedBg = bg;
+          const ambient = document.getElementById('preview-studio-ambient-bg');
+          if (ambient) ambient.className = `steam-profile-ambient-bg ${bg}`;
+          if (window.soundEngine) window.soundEngine.playClick();
+        });
       });
     });
 
@@ -3935,13 +3941,123 @@ class AppController {
     // 9. Particle Shapes Chips
     document.querySelectorAll('#studio-particles-grid .studio-particle-chip').forEach(chip => {
       chip.addEventListener('click', (e) => {
-        document.querySelectorAll('#studio-particles-grid .studio-particle-chip').forEach(b => b.classList.remove('active'));
-        e.currentTarget.classList.add('active');
         const shape = e.currentTarget.dataset.shape;
-        this.studioSelectedParticleShape = shape;
-        window.reactiveBg?.setParticleShape?.(shape);
-        if (window.soundEngine) window.soundEngine.playClick();
+        this.ensureUnlockedOrPurchase('particles', shape, () => {
+          document.querySelectorAll('#studio-particles-grid .studio-particle-chip').forEach(b => b.classList.remove('active'));
+          chip.classList.add('active');
+          this.studioSelectedParticleShape = shape;
+          window.reactiveBg?.setParticleShape?.(shape);
+          if (window.soundEngine) window.soundEngine.playClick();
+        });
       });
+    });
+  }
+
+  ensureUnlockedOrPurchase(category, itemId, onUnlocked) {
+    const user = window.auth?.currentUser;
+    if (!user) {
+      this.openModal('modal-auth');
+      return false;
+    }
+
+    if (window.dbEngine?.isCosmeticUnlocked?.(user, category, itemId)) {
+      if (typeof onUnlocked === 'function') onUnlocked();
+      return true;
+    }
+
+    const meta = window.dbEngine?.getCosmeticMeta?.(category, itemId);
+    if (!meta) {
+      if (typeof onUnlocked === 'function') onUnlocked();
+      return true;
+    }
+
+    if (meta.exclusiveRole && user.role !== meta.exclusiveRole) {
+      this.showToast('🔒 Этот титул доступен только Создателю платформы!', 'error');
+      if (window.soundEngine?.playWrong) window.soundEngine.playWrong();
+      return false;
+    }
+
+    const price = meta.price || 0;
+    const balance = user.lumens || 0;
+    if (balance < price) {
+      this.showToast(`🔒 Заблокировано! Нужно ${price} ⬡ (у вас ${balance} ⬡). Зарабатывайте за чтение книг, Цели дня и Аркаду!`, 'error');
+      if (window.soundEngine?.playWrong) window.soundEngine.playWrong();
+      return false;
+    }
+
+    if (!confirm(`Разблокировать «${meta.name}» за ${price} ⬡?\nВаш текущий баланс: ${balance} ⬡`)) {
+      return false;
+    }
+
+    const res = window.dbEngine.unlockCosmetic(user, category, itemId);
+    if (!res.success) {
+      this.showToast(res.message, 'error');
+      return false;
+    }
+
+    window.auth.syncUserToUI();
+    this.refreshStudioLockStates();
+    this.showToast(`🔓 Разблокировано: «${meta.name}» (-${price} ⬡)!`, 'reward');
+    if (window.soundEngine?.playCoin) window.soundEngine.playCoin();
+    else if (window.soundEngine?.playCorrect) window.soundEngine.playCorrect();
+
+    if (typeof onUnlocked === 'function') onUnlocked();
+    return true;
+  }
+
+  applyLockBadgeToElement(el, category, itemId, user) {
+    if (!el || !itemId || !window.dbEngine) return;
+    const isUnlocked = window.dbEngine.isCosmeticUnlocked(user, category, itemId);
+    const meta = window.dbEngine.getCosmeticMeta(category, itemId);
+
+    el.classList.toggle('cosmetic-locked', !isUnlocked);
+
+    let badge = el.querySelector('.cosmetic-lock-chip');
+    if (isUnlocked) {
+      if (badge) badge.remove();
+      return;
+    }
+
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'cosmetic-lock-chip';
+      el.appendChild(badge);
+    }
+
+    if (meta?.exclusiveRole && user?.role !== meta.exclusiveRole) {
+      badge.textContent = '🔒 Создатель';
+    } else {
+      badge.textContent = `🔒 ${meta?.price || 0} ⬡`;
+    }
+  }
+
+  refreshStudioLockStates() {
+    const user = window.auth?.currentUser;
+    if (!user) return;
+
+    const lumensVal = document.getElementById('studio-lumens-val');
+    if (lumensVal) lumensVal.textContent = `${user.lumens || 0} ⬡`;
+
+    document.querySelectorAll('#studio-avatars-grid .studio-avatar-btn').forEach(b => {
+      this.applyLockBadgeToElement(b, 'avatars', b.dataset.avatar, user);
+    });
+    document.querySelectorAll('#studio-frames-grid .studio-opt-card').forEach(b => {
+      this.applyLockBadgeToElement(b, 'frames', b.dataset.frame, user);
+    });
+    document.querySelectorAll('#studio-themes-grid .studio-opt-card').forEach(b => {
+      this.applyLockBadgeToElement(b, 'profileBgs', b.dataset.bg, user);
+    });
+    document.querySelectorAll('#theme-swatches-grid .theme-swatch-item').forEach(b => {
+      this.applyLockBadgeToElement(b, 'backgrounds', b.dataset.theme, user);
+    });
+    document.querySelectorAll('#studio-ambient-options .ambient-opt-btn').forEach(b => {
+      this.applyLockBadgeToElement(b, 'ambients', b.dataset.ambient, user);
+    });
+    document.querySelectorAll('#studio-particles-grid .studio-particle-chip').forEach(b => {
+      this.applyLockBadgeToElement(b, 'particles', b.dataset.shape, user);
+    });
+    document.querySelectorAll('#studio-titles-grid .studio-title-card').forEach(c => {
+      this.applyLockBadgeToElement(c, 'titles', c.dataset.titleId || c.dataset.title, user);
     });
   }
 
@@ -3981,6 +4097,7 @@ class AppController {
         const isActive = (this.studioSelectedTitle === t.title || this.studioSelectedTitle === t.id);
         card.className = `studio-title-card ${isActive ? 'active' : ''}`;
         card.dataset.title = t.title;
+        card.dataset.titleId = t.id;
         card.innerHTML = `
           <div class="studio-title-card-top">
             <div class="studio-title-name">${t.title}</div>
@@ -3991,14 +4108,16 @@ class AppController {
         `;
 
         card.addEventListener('click', () => {
-          document.querySelectorAll('#studio-titles-grid .studio-title-card').forEach(c => c.classList.remove('active'));
-          card.classList.add('active');
-          this.studioSelectedTitle = t.title;
-          const hiddenInput = document.getElementById('studio-select-title');
-          if (hiddenInput) hiddenInput.value = t.title;
-          const previewPill = document.getElementById('preview-studio-role-pill');
-          if (previewPill) previewPill.textContent = t.title;
-          if (window.soundEngine) window.soundEngine.playClick();
+          this.ensureUnlockedOrPurchase('titles', t.id, () => {
+            document.querySelectorAll('#studio-titles-grid .studio-title-card').forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+            this.studioSelectedTitle = t.title;
+            const hiddenInput = document.getElementById('studio-select-title');
+            if (hiddenInput) hiddenInput.value = t.title;
+            const previewPill = document.getElementById('preview-studio-role-pill');
+            if (previewPill) previewPill.textContent = t.title;
+            if (window.soundEngine) window.soundEngine.playClick();
+          });
         });
 
         titlesGrid.appendChild(card);
@@ -4078,10 +4197,13 @@ class AppController {
     this.updateStudioBookPreview(this.studioSelectedBookId);
 
     // Sync Visual Theme, SFX & Turbo states inside Studio
-    const activeTheme = user.customBg || window.reactiveBg?.currentTheme || 'theme-cyberpunk';
+    const activeTheme = (user.customBg && window.dbEngine?.isCosmeticUnlocked?.(user, 'backgrounds', user.customBg))
+      ? user.customBg
+      : 'theme-steam';
     document.querySelectorAll('#theme-swatches-grid .theme-swatch-item').forEach(item => {
       item.classList.toggle('active', item.dataset.theme === activeTheme);
     });
+    this.refreshStudioLockStates();
     this.updateAudioButtonState();
     this.updateEcoButtonState();
   }
@@ -4132,12 +4254,14 @@ class AppController {
 
     if (nameVal) user.displayName = nameVal;
     if (mottoVal !== undefined) user.motto = mottoVal;
-    if (titleVal) user.title = titleVal;
 
-    if (this.studioSelectedAvatar) user.avatar = this.studioSelectedAvatar;
-    if (this.studioSelectedFrame) user.avatarFrame = this.studioSelectedFrame;
-    if (this.studioSelectedBg) user.profileBg = this.studioSelectedBg;
-    if (this.studioSelectedParticleShape) {
+    const isUnlocked = (cat, id) => !window.dbEngine?.isCosmeticUnlocked || window.dbEngine.isCosmeticUnlocked(user, cat, id);
+
+    if (titleVal && isUnlocked('titles', titleVal)) user.title = titleVal;
+    if (this.studioSelectedAvatar && isUnlocked('avatars', this.studioSelectedAvatar)) user.avatar = this.studioSelectedAvatar;
+    if (this.studioSelectedFrame && isUnlocked('frames', this.studioSelectedFrame)) user.avatarFrame = this.studioSelectedFrame;
+    if (this.studioSelectedBg && isUnlocked('profileBgs', this.studioSelectedBg)) user.profileBg = this.studioSelectedBg;
+    if (this.studioSelectedParticleShape && isUnlocked('particles', this.studioSelectedParticleShape)) {
       user.particleShape = this.studioSelectedParticleShape;
       window.reactiveBg?.setParticleShape?.(this.studioSelectedParticleShape);
       const badge = document.getElementById('current-particle-badge');
@@ -4259,53 +4383,57 @@ class AppController {
       }
     });
 
-    // Swatches selection with visual circles
+    // Swatches selection with visual circles (locked unless earned!)
     document.querySelectorAll('.theme-swatch-item').forEach((swatch) => {
       swatch.addEventListener('click', (e) => {
         e.stopPropagation();
         const themeId = swatch.dataset.theme;
         if (!themeId) return;
 
-        if (window.reactiveBg) {
-          window.reactiveBg.setTheme(themeId);
-        }
-        const user = window.auth.currentUser;
-        if (user) {
-          user.customBg = themeId;
-          window.auth.saveUser();
-        }
+        this.ensureUnlockedOrPurchase('backgrounds', themeId, () => {
+          if (window.reactiveBg) {
+            window.reactiveBg.setTheme(themeId);
+          }
+          const user = window.auth.currentUser;
+          if (user) {
+            user.customBg = themeId;
+            window.auth.saveUser();
+          }
 
-        updateActiveThemeUI(themeId);
-        updateActiveShapeUI(window.reactiveBg ? window.reactiveBg.particleShape : 'auto');
-        if (container) container.classList.remove('open');
+          updateActiveThemeUI(themeId);
+          updateActiveShapeUI(window.reactiveBg ? window.reactiveBg.particleShape : 'auto');
+          if (container) container.classList.remove('open');
 
-        window.dbEngine.updateQuestProgress('quest_change_theme', 1);
-        this.renderDailyQuests();
+          window.dbEngine.updateQuestProgress('quest_change_theme', 1);
+          this.renderDailyQuests();
 
-        this.showToast(`Выбрана атмосфера: ${themeNames[themeId] || themeId}`, 'info');
-        if (window.soundEngine) window.soundEngine.playCardFlip();
+          this.showToast(`Выбрана тема: ${themeNames[themeId] || themeId}`, 'info');
+          if (window.soundEngine) window.soundEngine.playCardFlip();
+        });
       });
     });
 
-    // Particle Shape Selector Buttons
+    // Particle Shape Selector Buttons (locked unless earned!)
     document.querySelectorAll('.particle-shape-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const shape = btn.dataset.shape;
         if (!shape) return;
 
-        if (window.reactiveBg) {
-          window.reactiveBg.setParticleShape(shape);
-        }
-        const user = window.auth.currentUser;
-        if (user) {
-          user.particleShape = shape;
-          window.auth.saveUser();
-        }
+        this.ensureUnlockedOrPurchase('particles', shape, () => {
+          if (window.reactiveBg) {
+            window.reactiveBg.setParticleShape(shape);
+          }
+          const user = window.auth.currentUser;
+          if (user) {
+            user.particleShape = shape;
+            window.auth.saveUser();
+          }
 
-        updateActiveShapeUI(shape);
-        this.showToast(`Форма частиц: ${shapeLabels[shape] || shape}`, 'info');
-        if (window.soundEngine) window.soundEngine.playCardFlip();
+          updateActiveShapeUI(shape);
+          this.showToast(`Форма частиц: ${shapeLabels[shape] || shape}`, 'info');
+          if (window.soundEngine) window.soundEngine.playCardFlip();
+        });
       });
     });
   }
@@ -4751,19 +4879,21 @@ class AppController {
     optButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const amb = btn.dataset.ambient;
-        optButtons.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
+        this.ensureUnlockedOrPurchase('ambients', amb, () => {
+          optButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
 
-        if (window.soundEngine) {
-          if (amb === 'off') {
-            window.soundEngine.stopAmbient();
-          } else {
-            window.soundEngine.playAmbient(amb);
+          if (window.soundEngine) {
+            if (amb === 'off') {
+              window.soundEngine.stopAmbient();
+            } else {
+              window.soundEngine.playAmbient(amb);
+            }
           }
-        }
 
-        if (label) label.textContent = labelsMap[amb] || '🎧 Без звука';
-        this.showToast(`Атмосфера: ${labelsMap[amb] || amb}`, 'info');
+          if (label) label.textContent = labelsMap[amb] || '🎧 Без звука';
+          this.showToast(`Атмосфера: ${labelsMap[amb] || amb}`, 'info');
+        });
       });
     });
   }

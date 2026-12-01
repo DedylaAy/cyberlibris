@@ -2153,22 +2153,32 @@ class MiniGamesSuite {
   }
 
   updateShopUserPreview() {
-    const user = window.auth.currentUser;
+    const user = window.auth?.currentUser;
     if (!user) return;
 
-    const wrap = document.getElementById('shop-preview-avatar');
+    const wrap = document.getElementById('shop-preview-avatar-wrap');
     if (wrap) {
       wrap.className = `avatar-frame-wrap preview-avatar-large ${user.avatarFrame || 'frame-default'}`;
-      wrap.innerHTML = `<div class="avatar-inner">${user.avatar || '📖'}</div>`;
+    }
+
+    const avatarEl = document.getElementById('shop-preview-avatar');
+    if (avatarEl) {
+      avatarEl.textContent = user.avatar || '📖';
+    }
+
+    const nameEl = document.getElementById('shop-preview-name');
+    if (nameEl) {
+      nameEl.textContent = user.displayName || user.username || 'Читатель';
     }
 
     const titleEl = document.getElementById('shop-preview-title');
     if (titleEl) {
-      titleEl.innerHTML = window.auth.getRoleBadgeHTML(user.role, user.level);
+      titleEl.innerHTML = user.title || window.auth.getRoleBadgeHTML(user.role, user.level);
     }
   }
 
   renderShopCategory(category) {
+    this.updateShopUserPreview();
     const grid = document.getElementById('shop-items-grid');
     if (!grid) return;
     grid.innerHTML = '';
@@ -2177,49 +2187,73 @@ class MiniGamesSuite {
     const items = (shopData && shopData[category]) ? shopData[category] : [];
     const user = window.auth.currentUser;
 
+    const lumensEl = document.getElementById('shop-user-lumens');
+    if (lumensEl && user) lumensEl.textContent = `${user.lumens || 0} ⬡`;
+
     items.forEach((item) => {
-      // Check both inventory and unlockedCosmetics, plus currently applied items, plus default/free items
-      const inInventory = user?.inventory?.[category]?.includes(item.id);
-      const inUnlocked = user?.unlockedCosmetics?.[category]?.includes(item.id);
-      const isCurrentlyEquipped = (category === 'frames' && user?.avatarFrame === item.id) ||
-                                  (category === 'backgrounds' && user?.customBg === item.id) ||
-                                  (category === 'titles' && (user?.title === item.name || user?.title === item.id));
-      const isOwned = inInventory || inUnlocked || isCurrentlyEquipped || item.price === 0;
-      const isEquipped = isCurrentlyEquipped;
+      const isUnlocked = window.dbEngine.isCosmeticUnlocked(user, category, item.id);
+      const isExclusiveLocked = !isUnlocked && item.exclusiveRole && user?.role !== item.exclusiveRole;
+
+      const isCurrentlyEquipped =
+        (category === 'frames' && user?.avatarFrame === item.id) ||
+        (category === 'backgrounds' && user?.customBg === item.id) ||
+        (category === 'profileBgs' && user?.profileBg === item.id) ||
+        (category === 'particles' && user?.particleShape === item.id) ||
+        (category === 'ambients' && window.soundEngine?.currentAmbientType === item.id) ||
+        (category === 'titles' && (user?.title === item.name || user?.title === item.id));
+
+      const isEquipped = isUnlocked && isCurrentlyEquipped;
 
       const card = document.createElement('div');
-      card.className = `shop-item-card ${isEquipped ? 'equipped' : isOwned ? 'owned' : ''}`;
+      card.className = `shop-item-card ${isEquipped ? 'equipped' : isUnlocked ? 'owned' : 'locked'}`;
+
+      let previewHtml = '';
+      if (category === 'frames') {
+        previewHtml = `
+          <div class="avatar-frame-wrap ${item.id}" style="width: 70px; height: 70px; margin: 0 auto;">
+            <div class="avatar-inner" style="font-size: 2rem;">${user?.avatar || '📖'}</div>
+          </div>
+        `;
+      } else if (category === 'backgrounds' || category === 'profileBgs') {
+        previewHtml = `
+          <div style="height: 70px; border-radius: 8px; background: ${item.preview || 'var(--bg-card)'}; border: 1px solid rgba(255,255,255,0.12); display:flex; align-items:center; justify-content:center; font-size:1.7rem;">
+            ${isUnlocked ? (item.icon || '🎨') : '🔒'}
+          </div>
+        `;
+      } else if (category === 'ambients' || category === 'particles') {
+        previewHtml = `
+          <div style="height: 70px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; font-size:2.1rem;">
+            ${isUnlocked ? (item.icon || '✨') : '🔒'}
+          </div>
+        `;
+      } else {
+        previewHtml = `
+          <div style="height: 70px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.05rem; color:${isUnlocked ? 'var(--accent-gold)' : '#94a3b8'}; text-align:center;">
+            ${isUnlocked ? '' : '🔒 '}${item.name}
+          </div>
+        `;
+      }
 
       card.innerHTML = `
         <div class="shop-item-preview">
-          ${category === 'frames' ? `
-            <div class="avatar-frame-wrap ${item.id}" style="width: 70px; height: 70px; margin: 0 auto;">
-              <div class="avatar-inner" style="font-size: 2rem;">${user?.avatar || '📖'}</div>
-            </div>
-          ` : category === 'backgrounds' ? `
-            <div style="height: 70px; border-radius: 8px; background: ${item.preview || 'var(--bg-card)'}; display:flex; align-items:center; justify-content:center; font-size:1.8rem;">
-              🎨
-            </div>
-          ` : `
-            <div style="height: 70px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.1rem; color:var(--accent-gold);">
-              👑 ${item.name}
-            </div>
-          `}
+          ${previewHtml}
         </div>
         <div class="shop-item-info">
           <div class="shop-item-name">${item.name}</div>
           <div class="shop-item-desc">${item.description || ''}</div>
-          <div class="shop-item-price" style="font-weight: 800; color: ${isEquipped ? '#00ff88' : isOwned ? '#66c0f4' : 'var(--accent-gold)'};">
-            ${isEquipped ? '✓ АКТИВНО' : isOwned ? 'КУПЛЕНО' : `${item.price} ⬡`}
+          <div class="shop-item-price" style="font-weight: 800; color: ${isEquipped ? '#4ade80' : isUnlocked ? '#66c0f4' : '#f59e0b'};">
+            ${isEquipped ? '✓ АКТИВНО' : isUnlocked ? 'РАЗБЛОКИРОВАНО' : isExclusiveLocked ? '🔒 ТОЛЬКО СОЗДАТЕЛЬ' : `🔒 ${item.price} ⬡`}
           </div>
         </div>
         <div class="shop-item-actions">
           ${isEquipped ? `
-            <button class="btn btn-secondary btn-sm" disabled style="opacity: 0.85; font-weight: 700; color: #00ff88;">✓ Активно</button>
-          ` : isOwned ? `
+            <button class="btn btn-secondary btn-sm" disabled style="opacity: 0.85; font-weight: 700; color: #4ade80;">✓ Активно</button>
+          ` : isUnlocked ? `
             <button class="btn btn-primary btn-sm btn-equip" data-cat="${category}" data-id="${item.id}">Применить</button>
+          ` : isExclusiveLocked ? `
+            <button class="btn btn-secondary btn-sm" disabled style="opacity: 0.65;">🔒 Эксклюзив</button>
           ` : `
-            <button class="btn btn-gold btn-sm btn-buy" data-cat="${category}" data-id="${item.id}" data-price="${item.price}">Купить за ${item.price} ⬡</button>
+            <button class="btn btn-gold btn-sm btn-buy" data-cat="${category}" data-id="${item.id}" data-price="${item.price}">Разблокировать (${item.price} ⬡)</button>
           `}
         </div>
       `;
@@ -2240,29 +2274,15 @@ class MiniGamesSuite {
       return;
     }
 
-    if ((user.lumens || 0) < price) {
-      window.app.showToast('Недостаточно Люменов (⬡)! Читайте книги и проходите квизы.', 'error');
+    const unlockRes = window.dbEngine.unlockCosmetic(user, category, itemId);
+    if (!unlockRes.success) {
+      window.app.showToast(unlockRes.message, 'error');
       if (window.soundEngine) (window.soundEngine.playWrong || window.soundEngine.playError).call(window.soundEngine);
       return;
     }
 
-    user.lumens -= price;
-    if (!user.inventory) user.inventory = { frames: [], backgrounds: [], titles: [] };
-    if (!user.inventory[category]) user.inventory[category] = [];
-    if (!user.inventory[category].includes(itemId)) {
-      user.inventory[category].push(itemId);
-    }
-
-    if (!user.unlockedCosmetics) user.unlockedCosmetics = { frames: [], backgrounds: [], titles: [] };
-    if (!user.unlockedCosmetics[category]) user.unlockedCosmetics[category] = [];
-    if (!user.unlockedCosmetics[category].includes(itemId)) {
-      user.unlockedCosmetics[category].push(itemId);
-    }
-
-    window.auth.saveUser();
     window.auth.syncUserToUI();
-
-    window.app.showToast(`Куплено: «${itemName}» (-${price} ⬡)`, 'reward');
+    window.app.showToast(`Разблокировано: «${itemName}» (-${price} ⬡)`, 'reward');
     if (window.soundEngine?.playCoin) {
       window.soundEngine.playCoin();
     } else if (window.soundEngine?.playCorrect) {
@@ -2276,6 +2296,11 @@ class MiniGamesSuite {
     const user = window.auth.currentUser;
     if (!user) return;
 
+    if (!window.dbEngine.isCosmeticUnlocked(user, category, itemId)) {
+      window.app.showToast('🔒 Сначала разблокируйте этот предмет за Люмены!', 'error');
+      return;
+    }
+
     if (category === 'frames') {
       user.avatarFrame = itemId;
     } else if (category === 'backgrounds') {
@@ -2284,6 +2309,16 @@ class MiniGamesSuite {
       if (window.dbEngine) {
         window.dbEngine.updateQuestProgress('quest_change_theme', 1);
         if (window.app?.renderDailyQuests) window.app.renderDailyQuests();
+      }
+    } else if (category === 'profileBgs') {
+      user.profileBg = itemId;
+    } else if (category === 'particles') {
+      user.particleShape = itemId;
+      if (window.reactiveBg) window.reactiveBg.setParticleShape(itemId);
+    } else if (category === 'ambients') {
+      if (window.soundEngine) {
+        if (itemId === 'off') window.soundEngine.stopAmbient();
+        else window.soundEngine.playAmbient(itemId);
       }
     } else if (category === 'titles') {
       user.title = itemName;

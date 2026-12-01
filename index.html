@@ -7,8 +7,8 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>CyberLibris — Steam-style Нео-Библиотека & Геймифицированный Хаб</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=5.9.1">
-  <link rel="shortcut icon" href="favicon.svg?v=5.9.1">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=5.9.2">
+  <link rel="shortcut icon" href="favicon.svg?v=5.9.2">
 
   <!-- Google Fonts (Non-blocking with local system fallbacks: Segoe UI, Consolas) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,10 +19,10 @@
   </noscript>
 
   <!-- Core & Custom Stylesheets (with cache-busting v5.8.7) -->
-  <link rel="stylesheet" href="css/main.css?v=5.9.1">
-  <link rel="stylesheet" href="css/animations.css?v=5.9.1">
-  <link rel="stylesheet" href="css/reader.css?v=5.9.1">
-  <link rel="stylesheet" href="css/games.css?v=5.9.1">
+  <link rel="stylesheet" href="css/main.css?v=5.9.2">
+  <link rel="stylesheet" href="css/animations.css?v=5.9.2">
+  <link rel="stylesheet" href="css/reader.css?v=5.9.2">
+  <link rel="stylesheet" href="css/games.css?v=5.9.2">
 
   <style>
     .books-grid {
@@ -1695,13 +1695,22 @@
             <!-- Tabs -->
             <div class="shop-catalog-tabs">
               <button class="game-tab-btn shop-tab-btn active magnetic-btn" data-shop-tab="frames">
-                Анимированные Рамки
+                Рамки Аватара
               </button>
               <button class="game-tab-btn shop-tab-btn magnetic-btn" data-shop-tab="backgrounds">
-                Профильные Фоны
+                Темы Сайта
+              </button>
+              <button class="game-tab-btn shop-tab-btn magnetic-btn" data-shop-tab="profileBgs">
+                Фоны Профиля
+              </button>
+              <button class="game-tab-btn shop-tab-btn magnetic-btn" data-shop-tab="ambients">
+                Атмосфера
+              </button>
+              <button class="game-tab-btn shop-tab-btn magnetic-btn" data-shop-tab="particles">
+                Частицы Фона
               </button>
               <button class="game-tab-btn shop-tab-btn magnetic-btn" data-shop-tab="titles">
-                Титулы Читателя
+                Титулы
               </button>
             </div>
 
@@ -2173,10 +2182,13 @@
             </button>
             <div>
               <h2 class="studio-title">🎨 Настройка Профиля: Визуал, Тема и Атмосфера</h2>
-              <p class="studio-subtitle">Оформление профиля, палитра интерфейса, фоновые частицы и атмосферный звук</p>
+              <p class="studio-subtitle">Зарабатывайте Люмены за чтение, Цели дня и Аркаду, чтобы снимать 🔒 замок с редких стилей, тем, атмосферы и частиц</p>
             </div>
           </div>
           <div class="studio-header-actions">
+            <span class="studio-lumens-pill" id="studio-lumens-balance-pill" title="Ваш баланс Люменов для разблокировки оформления">
+              Баланс: <strong id="studio-lumens-val">0 ⬡</strong>
+            </span>
             <button class="btn btn-secondary btn-sm" id="btn-cancel-profile-studio">
               ✕ Отмена
             </button>
@@ -4044,17 +4056,17 @@
   <div id="toast-container"></div>
 
   <!-- Scripts (with cache-busting v5.8.7) -->
-  <script src="js/audio.js?v=5.9.1"></script>
-  <script src="js/background.js?v=5.9.1"></script>
-  <script src="js/github.js?v=5.9.1"></script>
-  <script src="js/db.js?v=5.9.1"></script>
-  <script src="js/auth.js?v=5.9.1"></script>
-  <script src="js/bookRelay.js?v=5.9.1"></script>
-  <script src="js/recommendations.js?v=5.9.1"></script>
-  <script src="js/openlibrary.js?v=5.9.1"></script>
-  <script src="js/reader.js?v=5.9.1"></script>
-  <script src="js/games.js?v=5.9.1"></script>
-  <script src="js/admin.js?v=5.9.1"></script>
-  <script src="js/app.js?v=5.9.1"></script>
+  <script src="js/audio.js?v=5.9.2"></script>
+  <script src="js/background.js?v=5.9.2"></script>
+  <script src="js/github.js?v=5.9.2"></script>
+  <script src="js/db.js?v=5.9.2"></script>
+  <script src="js/auth.js?v=5.9.2"></script>
+  <script src="js/bookRelay.js?v=5.9.2"></script>
+  <script src="js/recommendations.js?v=5.9.2"></script>
+  <script src="js/openlibrary.js?v=5.9.2"></script>
+  <script src="js/reader.js?v=5.9.2"></script>
+  <script src="js/games.js?v=5.9.2"></script>
+  <script src="js/admin.js?v=5.9.2"></script>
+  <script src="js/app.js?v=5.9.2"></script>
 </body>
 </html>

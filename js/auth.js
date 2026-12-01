@@ -238,6 +238,7 @@ class AuthManager {
       avatar: avatar || '🌱',
       avatarFrame: 'frame-default',
       profileBg: 'bg-starter',
+      customBg: 'theme-steam',
       particleShape: 'dust',
       title: '🌱 Новичок Библиотеки',
       motto: 'Только начинаю путь в мире книг...',
@@ -257,8 +258,12 @@ class AuthManager {
       badges: ['book_first_page'],
       unlockedCosmetics: {
         frames: ['frame-default'],
-        backgrounds: ['bg-starter'],
-        titles: ['🌱 Новичок Библиотеки']
+        backgrounds: ['theme-steam'],
+        profileBgs: ['bg-starter'],
+        ambients: ['off'],
+        particles: ['dust', 'auto'],
+        avatars: [avatar || '🌱', '📖'],
+        titles: ['novice', '🌱 Новичок Библиотеки']
       },
       readingProgress: {},
       bookmarks: [],
@@ -481,12 +486,17 @@ class AuthManager {
       body.classList.add('is-user');
     }
 
-    // Set background theme and particle shape if equipped per user
-    if (user?.customBg && window.reactiveBg) {
-      window.reactiveBg.setTheme(user.customBg);
-    }
-    if (user?.particleShape && window.reactiveBg) {
-      window.reactiveBg.setParticleShape(user.particleShape);
+    // Set background theme and particle shape if equipped AND unlocked per user
+    if (user && window.reactiveBg) {
+      const targetTheme = user.customBg && window.dbEngine?.isCosmeticUnlocked?.(user, 'backgrounds', user.customBg)
+        ? user.customBg
+        : 'theme-steam';
+      window.reactiveBg.setTheme(targetTheme);
+
+      const targetShape = user.particleShape && window.dbEngine?.isCosmeticUnlocked?.(user, 'particles', user.particleShape)
+        ? user.particleShape
+        : 'dust';
+      window.reactiveBg.setParticleShape(targetShape);
     }
 
     // Update Header User Pill with Steam-style dropdown

@@ -9135,5 +9135,97 @@ body.eco-mode .steam-book-card::after {
   text-overflow: ellipsis;
 }
 
+/* =========================================================================
+   COSMETIC LOCKS, UNLOCK BADGES & EARN-TO-UNLOCK STUDIO UI
+   ========================================================================= */
+
+.studio-lumens-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.85rem;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 4px;
+  font-size: 0.84rem;
+  color: #fde68a;
+  font-weight: 600;
+}
+
+.studio-lumens-pill strong {
+  color: #fbbf24;
+  font-weight: 800;
+}
+
+.studio-avatar-btn,
+.studio-opt-card,
+.studio-title-card,
+.studio-particle-chip,
+.theme-swatch-item,
+.ambient-opt-btn {
+  position: relative;
+}
+
+.cosmetic-locked {
+  opacity: 0.62 !important;
+  filter: grayscale(0.35);
+  border-style: dashed !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+.cosmetic-locked:hover {
+  opacity: 0.92 !important;
+  filter: grayscale(0.05);
+  border-color: rgba(251, 191, 36, 0.7) !important;
+}
+
+.cosmetic-lock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fbbf24;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  padding: 1px 6px;
+  border-radius: 3px;
+  margin-left: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.studio-avatar-btn .cosmetic-lock-chip {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  font-size: 0.58rem;
+  padding: 1px 4px;
+  margin-left: 0;
+}
+
+.studio-opt-card .cosmetic-lock-chip {
+  margin: 0.35rem auto 0;
+}
+
+.studio-title-card .cosmetic-lock-chip {
+  margin-top: 0.45rem;
+  margin-left: 0;
+}
+
+.studio-particle-chip .cosmetic-lock-chip {
+  margin-left: 0.4rem;
+}
+
+.shop-item-card.locked {
+  opacity: 0.88;
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.shop-item-card.locked:hover {
+  opacity: 1;
+  border-color: rgba(245, 158, 11, 0.6);
+}
+
 
 

@@ -42,8 +42,12 @@ const DEFAULT_DATABASE = {
       badges: ["book_first_page", "foliant_master", "military_veteran", "classic_connoisseur", "quiz_erudite", "book_worm"],
       unlockedCosmetics: {
         frames: ["frame-default", "frame-neon", "frame-dragon", "frame-gold", "frame-void", "frame-flame"],
-        backgrounds: ["theme-cyberpunk", "theme-cosmic", "theme-amber", "theme-matrix", "theme-royal"],
-        titles: ["Создатель Системы [CREATOR]", "Старейшина Знаний", "Верховный Архивариус"]
+        backgrounds: ["theme-steam", "theme-cyberpunk", "theme-cosmic", "theme-amber", "theme-matrix", "theme-royal"],
+        profileBgs: ["bg-starter", "bg-steam"],
+        avatars: ["📖", "🌱", "👑"],
+        ambients: ["off"],
+        particles: ["dust", "auto"],
+        titles: ["novice", "creator", "👑 Создатель Системы [CREATOR]", "📜 Старейшина Мысли", "⚜️ Верховный Архивариус"]
       },
       readingProgress: {
         book_clean_code: { currentChapter: 2, progressPercent: 100, lastReadDate: "2026-11-23" },
@@ -451,30 +455,81 @@ const DEFAULT_DATABASE = {
   ],
   shopItems: {
     frames: [
-      { id: "frame-default", name: "Стандартная Оправа", price: 0, icon: "⚪", description: "Классическая строгая окантовка." },
-      { id: "frame-neon", name: "Неоновый Пульс", price: 100, icon: "💠", description: "Бирюзовая неоновая пульсация." },
-      { id: "frame-dragon", name: "Драконий Спектр", price: 250, icon: "🐉", description: "Голографический радужный вихрь." },
-      { id: "frame-gold", name: "Золотой Триумф", price: 450, icon: "👑", description: "Императорский золотой ободок." },
+      { id: "frame-default", name: "Классика", price: 0, icon: "⚪", description: "Стартовая строгая окантовка аватара." },
+      { id: "frame-neon", name: "Кибер-Неон", price: 100, icon: "⚡", description: "Бирюзовая лазерная обводка." },
+      { id: "frame-matrix", name: "Код Матрицы", price: 200, icon: "🟩", description: "Изумрудный терминальный контур." },
+      { id: "frame-dragon", name: "Огненный Дракон", price: 350, icon: "🐉", description: "Радужный огненный вихрь." },
+      { id: "frame-gold", name: "Золотая Корона", price: 500, icon: "👑", description: "Премиум золотая королевская рамка." },
       { id: "frame-void", name: "Глитч Пустоты", price: 700, icon: "🌀", description: "Кибернетический хроматический сдвиг." },
       { id: "frame-flame", name: "Плазменное Пламя", price: 950, icon: "🔥", description: "Пылающая плазменная граница." }
     ],
     backgrounds: [
-      { id: "theme-cyberpunk", name: "Неоновый Киберпанк", price: 0, icon: "🌆", description: "Интерактивные неоновые частицы и лазерные связи." },
-      { id: "theme-cosmic", name: "Космическая Туманность", price: 150, icon: "🌌", description: "Параллакс далеких звезд и фиолетовая туманность." },
-      { id: "theme-amber", name: "Уютный Янтарь & Камин", price: 200, icon: "☕", description: "Теплые парящие золотые угольки для вдумчивого чтения." },
-      { id: "theme-matrix", name: "Изумрудная Матрица", price: 350, icon: "📟", description: "Струящийся зеленый цифровой код матрицы." },
-      { id: "theme-royal", name: "Полярная Аврора", price: 500, icon: "✨", description: "Золотистое северное сияние и звездная пыль." },
-      { id: "theme-synthwave", name: "Синтвейв Закат 80-х", price: 650, icon: "🌴", description: "Неоновое солнце, ретро-сетка горизонта и лазерные лучи." },
-      { id: "theme-ocean", name: "Глубоководный Океан", price: 750, icon: "🌊", description: "Биолюминесцентные глубоководные споры и аквамарин." },
-      { id: "theme-zen", name: "Минималистичный Дзен", price: 850, icon: "🍃", description: "Парящие золотые осенние листья в легком вихре." }
+      { id: "theme-steam", name: "Steam", price: 0, icon: "🎮", preview: "linear-gradient(135deg, #1b2838, #66c0f4)", description: "Классическая стартовая палитра Steam." },
+      { id: "theme-zen", name: "Дзен", price: 100, icon: "🪨", preview: "linear-gradient(135deg, #94a3b8, #475569)", description: "Спокойный минималистичный графит." },
+      { id: "theme-amber", name: "Янтарь", price: 160, icon: "☕", preview: "linear-gradient(135deg, #f59e0b, #d97706)", description: "Тёплый янтарь и уютный свет свечей." },
+      { id: "theme-ocean", name: "Океан", price: 220, icon: "🌊", preview: "linear-gradient(135deg, #0284c7, #06b6d4)", description: "Морская лазурь и глубоководный сапфир." },
+      { id: "theme-cyberpunk", name: "Киберпанк", price: 280, icon: "🌆", preview: "linear-gradient(135deg, #00f0ff, #ff007f)", description: "Неоновая бирюза и фуксия." },
+      { id: "theme-cosmic", name: "Космос", price: 360, icon: "🌌", preview: "linear-gradient(135deg, #7928ca, #4338ca)", description: "Глубокий космос и ультрафиолет." },
+      { id: "theme-matrix", name: "Матрица", price: 440, icon: "📟", preview: "linear-gradient(135deg, #00ff66, #003b1f)", description: "Изумрудный терминал и потоки цифр." },
+      { id: "theme-royal", name: "Аврора", price: 540, icon: "✨", preview: "linear-gradient(135deg, #9d4edd, #06d6a0)", description: "Королевское северное сияние." },
+      { id: "theme-synthwave", name: "Синтвейв", price: 650, icon: "🌴", preview: "linear-gradient(135deg, #ff007f, #ffaa00)", description: "Ретро 80-х: пурпур и закатное солнце." }
+    ],
+    profileBgs: [
+      { id: "bg-starter", name: "Стартовый тусклый", price: 0, icon: "🌫️", preview: "linear-gradient(135deg, #1b1f26, #0d1014)", description: "Базовый серый фон нового профиля." },
+      { id: "bg-steam", name: "Steam Midnight", price: 120, icon: "💠", preview: "linear-gradient(135deg, #1b2838, #66c0f4)", description: "Классический тёмно-синий индиго Steam." },
+      { id: "bg-zen", name: "Zen Paper", price: 180, icon: "🍃", preview: "linear-gradient(135deg, #2d3748, #4a5568)", description: "Японский минимализм для профиля." },
+      { id: "bg-cyber", name: "Cyberpunk Neon", price: 260, icon: "🌃", preview: "linear-gradient(135deg, #00f0ff, #ff007f)", description: "Неоновое сияние витрины профиля." },
+      { id: "bg-matrix", name: "Matrix Grid", price: 340, icon: "🟩", preview: "linear-gradient(135deg, #00ff66, #003b1f)", description: "Цифровая сетка Матрицы." },
+      { id: "bg-cosmic", name: "Cosmic Void", price: 420, icon: "🌌", preview: "linear-gradient(135deg, #7928ca, #4338ca)", description: "Звёздная бездна галактики." },
+      { id: "bg-royal", name: "Royal Velvet", price: 550, icon: "👑", preview: "linear-gradient(135deg, #9d4edd, #ffd700)", description: "Королевский пурпур и золото." }
+    ],
+    ambients: [
+      { id: "off", name: "Без звука", price: 0, icon: "🔇", description: "Базовая тишина для чтения." },
+      { id: "library", name: "Зал Академии", price: 90, icon: "🕯️", description: "Шелест страниц и акустика читального зала." },
+      { id: "rain", name: "Неоновый Дождь", price: 150, icon: "🌧️", description: "Уютный шум дождя по стеклу." },
+      { id: "fire", name: "Камин в Фолиантах", price: 220, icon: "🔥", description: "Потрескивание дров и тёплая атмосфера." },
+      { id: "cyber", name: "Космический Дрон", price: 320, icon: "🌌", description: "Глубокий медитативный космический фон." }
+    ],
+    particles: [
+      { id: "dust", name: "Пылинки (Базовые)", price: 0, icon: "🌫️", description: "Стартовые фоновые микрочастицы." },
+      { id: "auto", name: "Авто (по теме)", price: 0, icon: "⚙️", description: "Подстраивается под открытую тему." },
+      { id: "bubbles", name: "Пузыри", price: 100, icon: "🫧", description: "Биолюминесцентные пузырьки." },
+      { id: "petals", name: "Лепестки", price: 140, icon: "🍃", description: "Парящие золотые лепестки." },
+      { id: "stars", name: "Звёзды", price: 200, icon: "✨", description: "Мерцающие звёздочки и созвездия." },
+      { id: "pixels", name: "Пиксели", price: 260, icon: "👾", description: "Ретро 8-bit пиксели и код." },
+      { id: "embers", name: "Искры", price: 320, icon: "🔥", description: "Огненные искры и угольки." },
+      { id: "hearts", name: "Сердца", price: 400, icon: "❤️", description: "Пульсирующие неоновые сердечки." }
     ],
     titles: [
-      { id: "title-fan", name: "Любитель", price: 0 },
-      { id: "title-worm", name: "Книжный Червь", price: 80 },
-      { id: "title-connoisseur", name: "Знаток Глав", price: 180 },
-      { id: "title-scholar", name: "Схоласт Сети", price: 350 },
-      { id: "title-master", name: "Магистр Мысли", price: 600 },
-      { id: "title-elder", name: "Старейшина Знаний", price: 1000 }
+      { id: "novice", name: "🌱 Новичок Библиотеки", price: 0, icon: "🌱", description: "Стартовый ранг нового читателя." },
+      { id: "speed_magister", name: "⚡ Магистр Скорочтения", price: 120, icon: "⚡", description: "Для мастеров быстрого осмысленного чтения." },
+      { id: "cyber_scholar", name: "🔮 Схоласт Сети", price: 200, icon: "🔮", description: "Исследователь цифровых миров и классики." },
+      { id: "strategy_warlord", name: "⚔️ Воевода Стратегии", price: 320, icon: "⚔️", description: "Познавший искусство тактики и эпосов." },
+      { id: "magister_mind", name: "🧠 Магистр Мысли", price: 450, icon: "🧠", description: "Титул эрудита и победителя квизов." },
+      { id: "archivist", name: "⚜️ Верховный Архивариус", price: 650, icon: "⚜️", description: "Хранитель редчайших фолиантов." },
+      { id: "elder_thought", name: "📜 Старейшина Мысли", price: 800, icon: "📜", description: "Легендарный знаток философии." },
+      { id: "book_dragon", name: "🐉 Дракон Фолиантов", price: 1000, icon: "🐉", description: "Властелин завершённых томов." },
+      { id: "creator", name: "👑 Создатель Системы [CREATOR]", price: 0, exclusiveRole: "creator", icon: "👑", description: "Эксклюзивный мифический ранг Создателя." }
+    ],
+    avatars: [
+      { id: "📖", name: "📖 Том Классики", price: 0, icon: "📖" },
+      { id: "🌱", name: "🌱 Росток", price: 0, icon: "🌱" },
+      { id: "🔮", name: "🔮 Сфера", price: 60, icon: "🔮" },
+      { id: "🕶️", name: "🕶️ Нео-Очки", price: 60, icon: "🕶️" },
+      { id: "🧠", name: "🧠 Разум", price: 80, icon: "🧠" },
+      { id: "🦉", name: "🦉 Мудрая Сова", price: 90, icon: "🦉" },
+      { id: "⚡", name: "⚡ Молния", price: 120, icon: "⚡" },
+      { id: "🛡️", name: "🛡️ Страж", price: 120, icon: "🛡️" },
+      { id: "🔥", name: "🔥 Пламя", price: 140, icon: "🔥" },
+      { id: "⚔️", name: "⚔️ Клинки", price: 180, icon: "⚔️" },
+      { id: "🌌", name: "🌌 Галактика", price: 200, icon: "🌌" },
+      { id: "💎", name: "💎 Кристалл", price: 240, icon: "💎" },
+      { id: "🏛️", name: "🏛️ Академия", price: 260, icon: "🏛️" },
+      { id: "⚜️", name: "⚜️ Лилия", price: 320, icon: "⚜️" },
+      { id: "🐉", name: "🐉 Дракон", price: 380, icon: "🐉" },
+      { id: "🌟", name: "🌟 Звезда", price: 420, icon: "🌟" },
+      { id: "👑", name: "👑 Корона", price: 600, icon: "👑" },
+      { id: "🚀", name: "🚀 Звездолёт", price: 100, icon: "🚀" }
     ]
   },
   badges: [
@@ -886,7 +941,100 @@ class DatabaseEngine {
   }
 
   getShopItems() {
-    return this.data?.shopItems?.frames?.length ? this.data.shopItems : DEFAULT_DATABASE.shopItems;
+    return DEFAULT_DATABASE.shopItems;
+  }
+
+  getCosmeticMeta(category, itemId) {
+    const items = this.getShopItems()?.[category] || [];
+    return items.find((i) => i.id === itemId || i.name === itemId) || null;
+  }
+
+  isCosmeticUnlocked(user, category, itemId) {
+    if (!itemId) return true;
+
+    const meta = this.getCosmeticMeta(category, itemId);
+    if (meta?.exclusiveRole) {
+      return user?.role === meta.exclusiveRole;
+    }
+    if (meta && meta.price === 0) {
+      return true;
+    }
+
+    const unlockedArr = user?.unlockedCosmetics?.[category] || [];
+    const invArr = user?.inventory?.[category] || [];
+    if (unlockedArr.includes(itemId) || invArr.includes(itemId)) return true;
+    if (meta && (unlockedArr.includes(meta.name) || unlockedArr.includes(meta.id) || invArr.includes(meta.id))) {
+      return true;
+    }
+
+    // Also allow the user's own currently equipped avatar if set during registration
+    if (category === 'avatars' && user?.avatar === itemId) {
+      return true;
+    }
+
+    // Legacy alias compatibility for title strings (with or without emoji)
+    if (category === 'titles' && meta) {
+      const stripEmoji = (s) => String(s || '').replace(/[^\p{L}\p{N}\s\[\]]/gu, '').trim().toLowerCase();
+      const targetClean = stripEmoji(meta.name);
+      if (unlockedArr.some(v => v === meta.name || v === meta.id || (targetClean && stripEmoji(v) === targetClean))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  unlockCosmetic(user, category, itemId) {
+    if (!user) return { success: false, message: 'Войдите в аккаунт!' };
+    const meta = this.getCosmeticMeta(category, itemId);
+    if (!meta) return { success: false, message: 'Предмет не найден.' };
+
+    if (meta.exclusiveRole && user.role !== meta.exclusiveRole) {
+      return { success: false, message: '🔒 Этот титул доступен только Создателю платформы!' };
+    }
+
+    if (this.isCosmeticUnlocked(user, category, itemId)) {
+      return { success: true, alreadyUnlocked: true, meta };
+    }
+
+    const price = meta.price || 0;
+    const balance = user.lumens || 0;
+    if (balance < price) {
+      return {
+        success: false,
+        notEnoughLumens: true,
+        price,
+        balance,
+        message: `🔒 Нужно ${price} ⬡ (у вас ${balance} ⬡). Читайте книги, выполняйте Цели дня и играйте в Аркаде!`
+      };
+    }
+
+    user.lumens = balance - price;
+    if (!user.unlockedCosmetics) user.unlockedCosmetics = {};
+    if (!Array.isArray(user.unlockedCosmetics[category])) user.unlockedCosmetics[category] = [];
+    if (!user.unlockedCosmetics[category].includes(meta.id)) {
+      user.unlockedCosmetics[category].push(meta.id);
+    }
+    if (!user.inventory) user.inventory = {};
+    if (!Array.isArray(user.inventory[category])) user.inventory[category] = [];
+    if (!user.inventory[category].includes(meta.id)) {
+      user.inventory[category].push(meta.id);
+    }
+
+    this.addAuditLog('COSMETIC_UNLOCKED', `@${user.username} разблокировал(а) «${meta.name}» за ${price} ⬡`, user.username);
+    this.saveUser(user);
+
+    fetch('/api/users/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: user.id,
+        lumens: user.lumens,
+        unlockedCosmetics: user.unlockedCosmetics,
+        userSnapshot: user
+      })
+    }).catch(() => {});
+
+    return { success: true, meta, price };
   }
 
   getBadges() {
