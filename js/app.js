@@ -137,6 +137,7 @@ class AppController {
 
     // 3. Setup Micro-interactions & UI Handlers
     this.bindNavigation();
+    this.bindHeaderSearch();
     this.bindModals();
     window.auth.bindAuthModalTabs();
     this.bindRoadmapModal();
@@ -185,7 +186,59 @@ class AppController {
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         const view = e.currentTarget.dataset.view;
+        document.querySelectorAll('.steam-nav-item.open').forEach(i => i.classList.remove('open'));
         if (view) this.switchView(view);
+      });
+    });
+
+    // Steam-style sliding dropdown sub-items
+    document.querySelectorAll('.steam-nav-subitem').forEach((sub) => {
+      sub.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.steam-nav-item.open').forEach(i => i.classList.remove('open'));
+        const view = sub.dataset.subView;
+        const genre = sub.dataset.subGenre;
+        const fn = sub.dataset.subFn;
+
+        if (view === 'profile-edit') {
+          this.openProfileVisualSettings();
+          return;
+        }
+        if (view) {
+          this.switchView(view);
+          return;
+        }
+        if (genre) {
+          this.switchView('library');
+          setTimeout(() => {
+            const chip = document.querySelector(`#remanga-genre-chips .remanga-chip[data-genre="${genre}"]`);
+            if (chip) chip.click();
+          }, 40);
+          return;
+        }
+        if (fn === 'randomBook') {
+          const allBooks = window.bookRelay?.getAllBooks?.() || [];
+          if (allBooks.length) {
+            const rand = allBooks[Math.floor(Math.random() * allBooks.length)];
+            this.openBookDetails(rand.id);
+          }
+          return;
+        }
+        if (fn === 'resumeLastBook') {
+          let lastBookId = localStorage.getItem('cyberlibris_last_read_book') || 'war_and_peace';
+          const prog = window.readerEngine?.getSavedProgress?.(lastBookId);
+          window.readerEngine?.openBook?.(lastBookId, (prog && prog.currentChapter) || 0);
+          this.switchView('reader');
+          return;
+        }
+        if (fn === 'openFriends') {
+          this.openProfileFriends();
+          return;
+        }
+        if (fn === 'openRoadmap') {
+          this.openRoadmapModal();
+          return;
+        }
       });
     });
 
@@ -193,27 +246,188 @@ class AppController {
       this.switchView('library');
     });
 
-    // Creator Admin button in header
-    document.getElementById('btn-header-admin')?.addEventListener('click', () => {
-      this.switchView('admin');
-    });
-
-    // Quick Theme Switcher Button in header
+    // Quick Theme Switcher Button
     document.getElementById('btn-quick-theme')?.addEventListener('click', () => {
       this.cycleNextTheme();
     });
 
-    // Sound toggle button in header
+    // Sound toggle button
     document.getElementById('btn-toggle-sfx')?.addEventListener('click', () => {
       const isMuted = window.soundEngine.toggleMute();
       this.updateAudioButtonState();
       this.showToast(isMuted ? 'Звук выключен' : 'Звуковые эффекты включены', 'info');
     });
 
-    // Turbo / Eco Mode toggle button in header
+    // Turbo / Eco Mode toggle button
     document.getElementById('btn-toggle-eco')?.addEventListener('click', () => {
       this.toggleEcoMode();
     });
+  }
+
+  bindHeaderSearch() {
+    const input = document.getElementById('header-live-search-input');
+    const clearBtn = document.getElementById('btn-header-search-clear');
+    const submitBtn = document.getElementById('btn-header-search-submit');
+    const dropdown = document.getElementById('header-search-dropdown');
+    const wrap = document.getElementById('header-search-wrap');
+    if (!input || !dropdown) return;
+
+    const renderSearchResults = (rawQ) => {
+      const q = (rawQ || '').trim().toLowerCase();
+      if (clearBtn) clearBtn.style.display = q ? 'flex' : 'none';
+      if (!q) {
+        dropdown.classList.remove('open');
+        dropdown.innerHTML = '';
+        return;
+      }
+
+      const books = (window.bookRelay?.getAllBooks?.() || []).filter(b =>
+        (b.title || '').toLowerCase().includes(q) ||
+        (b.author || '').toLowerCase().includes(q) ||
+        (b.genre || '').toLowerCase().includes(q)
+      ).slice(0, 6);
+
+      const users = (window.dbEngine?.getUsers?.() || []).filter(u =>
+        (u.displayName || '').toLowerCase().includes(q) ||
+        (u.username || '').toLowerCase().includes(q)
+      ).slice(0, 3);
+
+      let html = '';
+
+      if (books.length) {
+        html += `<div class="steam-search-cat-label">Книги в библиотеке (${books.length})</div>`;
+        html += books.map(b => `
+          <button type="button" class="steam-search-res-item" data-res-book="${b.id}">
+            <img src="${b.coverImage}" alt="" class="steam-search-res-thumb" onerror="this.style.display='none'">
+            <div class="steam-search-res-info">
+              <div class="steam-search-res-title">${b.title}</div>
+              <div class="steam-search-res-sub">${b.author} · ${b.genre || 'Классика'}</div>
+            </div>
+            <span class="steam-search-res-badge">Открыть</span>
+          </button>
+        `).join('');
+      }
+
+      if (users.length) {
+        html += `<div class="steam-search-cat-label">Читатели (${users.length})</div>`;
+        html += users.map(u => `
+          <button type="button" class="steam-search-res-item" data-res-user="${u.username}">
+            <div class="steam-search-res-avatar">${u.avatar || '👤'}</div>
+            <div class="steam-search-res-info">
+              <div class="steam-search-res-title">${u.displayName || u.username}</div>
+              <div class="steam-search-res-sub">@${u.username} · Ур. ${u.level || 1}</div>
+            </div>
+            <span class="steam-search-res-badge">Профиль</span>
+          </button>
+        `).join('');
+      }
+
+      if (!books.length && !users.length) {
+        html = `<div class="steam-search-empty">Ничего не найдено по запросу «${rawQ}»</div>`;
+      } else {
+        html += `
+          <button type="button" class="steam-search-all-btn" id="btn-header-search-show-all">
+            Показать все результаты в каталоге →
+          </button>
+        `;
+      }
+
+      dropdown.innerHTML = html;
+      dropdown.classList.add('open');
+
+      dropdown.querySelectorAll('[data-res-book]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          dropdown.classList.remove('open');
+          this.openBookDetails(btn.dataset.resBook);
+        });
+      });
+
+      dropdown.querySelectorAll('[data-res-user]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          dropdown.classList.remove('open');
+          this.viewUserProfile(btn.dataset.resUser);
+        });
+      });
+
+      document.getElementById('btn-header-search-show-all')?.addEventListener('click', () => {
+        applyToCatalog();
+      });
+    };
+
+    const applyToCatalog = () => {
+      const q = input.value.trim();
+      dropdown.classList.remove('open');
+      this.switchView('library');
+      const catalogInput = document.getElementById('remanga-search-input');
+      const catalogClear = document.getElementById('btn-clear-search');
+      this.searchQuery = q;
+      if (catalogInput) catalogInput.value = q;
+      if (catalogClear) catalogClear.style.display = q ? 'block' : 'none';
+      this.renderLibrary(true);
+    };
+
+    let timer = null;
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => renderSearchResults(input.value), 90);
+    });
+
+    input.addEventListener('focus', () => {
+      if (input.value.trim()) renderSearchResults(input.value);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyToCatalog();
+      } else if (e.key === 'Escape') {
+        dropdown.classList.remove('open');
+        input.blur();
+      }
+    });
+
+    submitBtn?.addEventListener('click', () => {
+      if (input.value.trim()) {
+        applyToCatalog();
+      } else {
+        input.focus();
+      }
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      input.value = '';
+      clearBtn.style.display = 'none';
+      dropdown.classList.remove('open');
+      if (this.currentView === 'library' && this.searchQuery) {
+        const catalogInput = document.getElementById('remanga-search-input');
+        if (catalogInput) catalogInput.value = '';
+        this.searchQuery = '';
+        this.renderLibrary(true);
+      }
+      input.focus();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (wrap && !wrap.contains(e.target)) {
+        dropdown.classList.remove('open');
+      }
+    });
+  }
+
+  openProfileFriends() {
+    this.switchView('profile');
+    setTimeout(() => {
+      const tabBtn = document.getElementById('profile-tab-btn-friends');
+      if (tabBtn) tabBtn.click();
+      document.getElementById('profile-tabs-container')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }
+
+  openProfileVisualSettings() {
+    this.switchView('profile-edit');
+    setTimeout(() => {
+      document.getElementById('studio-visual-atmosphere-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
   }
 
   initEcoMode() {
@@ -3162,7 +3376,145 @@ class AppController {
       });
     }
 
+    // 16. Friends Tab & Discovery
+    this.renderProfileFriends(user, isOwnProfile);
+
     this.bindTiltEffect();
+  }
+
+  renderProfileFriends(user, isOwnProfile = true) {
+    const friendsListEl = document.getElementById('profile-friends-list');
+    const discoverListEl = document.getElementById('profile-discover-users-list');
+    const countTabEl = document.getElementById('profile-shelf-count-friends');
+    const summaryBadgeEl = document.getElementById('profile-friends-summary-badge');
+    const searchInput = document.getElementById('profile-friends-search-input');
+
+    const allUsers = window.dbEngine?.getUsers?.() || [];
+    const friendSet = new Set(Array.isArray(user.friends) ? user.friends : []);
+
+    if (countTabEl) countTabEl.textContent = String(friendSet.size);
+    if (summaryBadgeEl) summaryBadgeEl.textContent = `Друзей: ${friendSet.size}`;
+
+    const renderLists = () => {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+
+      const friends = allUsers.filter(u =>
+        u.username !== user.username &&
+        friendSet.has(u.username) &&
+        (!q || (u.displayName || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q))
+      );
+
+      const others = allUsers.filter(u =>
+        u.username !== user.username &&
+        !friendSet.has(u.username) &&
+        (!q || (u.displayName || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q))
+      );
+
+      if (friendsListEl) {
+        if (!friends.length) {
+          friendsListEl.innerHTML = `<div class="steam-friends-empty">Пока нет добавленных друзей${q ? ' по этому запросу' : ''}. Выберите читателей ниже и нажмите «+ В друзья»!</div>`;
+        } else {
+          friendsListEl.innerHTML = friends.map(f => {
+            const roleIcon = f.role === 'creator' ? '👑' : f.role === 'owner' ? '⚜️' : f.role === 'admin' ? '⚡' : '';
+            const isOnline = f.presenceState !== 'invisible';
+            return `
+              <div class="steam-friend-card">
+                <div class="steam-friend-left">
+                  <div class="steam-friend-avatar ${f.avatarFrame || 'frame-default'}">
+                    <span>${f.avatar || '📖'}</span>
+                    <span class="steam-friend-dot ${isOnline ? 'online' : 'offline'}"></span>
+                  </div>
+                  <div class="steam-friend-meta">
+                    <div class="steam-friend-name">${roleIcon ? roleIcon + ' ' : ''}${f.displayName || f.username}</div>
+                    <div class="steam-friend-sub">@${f.username} · Ур. ${f.level || 1}</div>
+                    <div class="steam-friend-status">${isOnline ? 'В сети • Читатель CyberLibris' : 'Не в сети'}</div>
+                  </div>
+                </div>
+                <div class="steam-friend-actions">
+                  <button type="button" class="btn btn-secondary btn-sm btn-friend-view" data-username="${f.username}">Профиль</button>
+                  ${isOwnProfile ? `<button type="button" class="btn btn-outline btn-sm btn-friend-remove" data-username="${f.username}" style="color: #ff6b81; border-color: rgba(255,107,129,0.3);">Удалить</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      if (discoverListEl) {
+        if (!others.length) {
+          discoverListEl.innerHTML = `<div class="steam-friends-empty">${q ? 'Другие читатели не найдены.' : 'Все зарегистрированные читатели уже у вас в друзьях!'}</div>`;
+        } else {
+          discoverListEl.innerHTML = others.map(u => {
+            const roleIcon = u.role === 'creator' ? '👑' : u.role === 'owner' ? '⚜️' : u.role === 'admin' ? '⚡' : '';
+            return `
+              <div class="steam-friend-card discover">
+                <div class="steam-friend-left">
+                  <div class="steam-friend-avatar ${u.avatarFrame || 'frame-default'}">
+                    <span>${u.avatar || '📖'}</span>
+                  </div>
+                  <div class="steam-friend-meta">
+                    <div class="steam-friend-name">${roleIcon ? roleIcon + ' ' : ''}${u.displayName || u.username}</div>
+                    <div class="steam-friend-sub">@${u.username} · Ур. ${u.level || 1}</div>
+                    <div class="steam-friend-status">${u.title || 'Читатель'}</div>
+                  </div>
+                </div>
+                <div class="steam-friend-actions">
+                  <button type="button" class="btn btn-secondary btn-sm btn-friend-view" data-username="${u.username}">Профиль</button>
+                  ${isOwnProfile ? `<button type="button" class="btn btn-primary btn-sm btn-friend-add" data-username="${u.username}">+ В друзья</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      document.querySelectorAll('.btn-friend-view').forEach(btn => {
+        btn.addEventListener('click', () => this.viewUserProfile(btn.dataset.username));
+      });
+
+      document.querySelectorAll('.btn-friend-add').forEach(btn => {
+        btn.addEventListener('click', () => this.toggleFriend(btn.dataset.username, true));
+      });
+
+      document.querySelectorAll('.btn-friend-remove').forEach(btn => {
+        btn.addEventListener('click', () => this.toggleFriend(btn.dataset.username, false));
+      });
+    };
+
+    if (searchInput && !searchInput.dataset.boundFriends) {
+      searchInput.dataset.boundFriends = 'true';
+      searchInput.addEventListener('input', renderLists);
+    }
+
+    renderLists();
+  }
+
+  toggleFriend(targetUsername, shouldAdd) {
+    const user = window.auth?.currentUser;
+    if (!user || !targetUsername) return;
+
+    if (!Array.isArray(user.friends)) user.friends = [];
+    if (shouldAdd) {
+      if (!user.friends.includes(targetUsername)) {
+        user.friends.push(targetUsername);
+        this.showToast(`Пользователь @${targetUsername} добавлен в друзья`, 'success');
+      }
+    } else {
+      user.friends = user.friends.filter(f => f !== targetUsername);
+      this.showToast(`Пользователь @${targetUsername} удалён из друзей`, 'info');
+    }
+
+    window.auth.saveUser();
+    window.auth.syncUserToUI();
+
+    fetch('/api/users/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: user.id, friends: user.friends })
+    }).catch(() => {});
+
+    this.renderProfileFriends(user, true);
+    if (window.soundEngine) window.soundEngine.playClick();
   }
 
   // --- LITERARY COMPETENCE MATRIX: RANK INSIGNIA & FANNING CARD DECK ---
@@ -3723,6 +4075,14 @@ class AppController {
 
     // Featured book preview
     this.updateStudioBookPreview(this.studioSelectedBookId);
+
+    // Sync Visual Theme, SFX & Turbo states inside Studio
+    const activeTheme = user.customBg || window.reactiveBg?.currentTheme || 'theme-cyberpunk';
+    document.querySelectorAll('#theme-swatches-grid .theme-swatch-item').forEach(item => {
+      item.classList.toggle('active', item.dataset.theme === activeTheme);
+    });
+    this.updateAudioButtonState();
+    this.updateEcoButtonState();
   }
 
   updateStudioBookPreview(bookId) {
@@ -4335,30 +4695,16 @@ class AppController {
   }
 
   setupHeaderAmbientControl() {
-    const trigger = document.getElementById('btn-ambient-picker-trigger');
-    const dropdown = document.getElementById('ambient-dropdown');
     const label = document.getElementById('ambient-current-label');
     const optButtons = document.querySelectorAll('.ambient-opt-btn');
-    if (!trigger || !dropdown) return;
-
-    trigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      dropdown.classList.toggle('active');
-      document.getElementById('theme-palette-dropdown')?.classList.remove('active');
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!dropdown.contains(e.target) && e.target !== trigger) {
-        dropdown.classList.remove('active');
-      }
-    });
+    if (!optButtons.length) return;
 
     const labelsMap = {
-      off: '🎧 Эмбиент',
-      rain: '🌧️ Дождь',
-      fire: '🔥 Камин',
-      cyber: '🌌 Дрон',
-      library: '🕯️ Зал'
+      off: '🎧 Без звука',
+      rain: '🌧️ Неоновый Дождь',
+      fire: '🔥 Камин в Фолиантах',
+      cyber: '🌌 Космический Дрон',
+      library: '🕯️ Зал Академии'
     };
 
     optButtons.forEach((btn) => {
@@ -4370,15 +4716,13 @@ class AppController {
         if (window.soundEngine) {
           if (amb === 'off') {
             window.soundEngine.stopAmbient();
-            trigger.classList.remove('playing');
           } else {
             window.soundEngine.playAmbient(amb);
-            trigger.classList.add('playing');
           }
         }
 
-        if (label) label.textContent = labelsMap[amb] || '🎧 Эмбиент';
-        dropdown.classList.remove('active');
+        if (label) label.textContent = labelsMap[amb] || '🎧 Без звука';
+        this.showToast(`Атмосфера: ${labelsMap[amb] || amb}`, 'info');
       });
     });
   }
@@ -4739,10 +5083,14 @@ class AppController {
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
       const isInput = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
 
-      // 1. Ctrl + K / Cmd + K opens/closes Command Palette
+      // 1. Ctrl + K / Cmd + K focuses the Steam header live search bar
       if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
-        if (this.cmdPaletteOpen) {
+        const headerSearch = document.getElementById('header-live-search-input');
+        if (headerSearch) {
+          headerSearch.focus();
+          headerSearch.select();
+        } else if (this.cmdPaletteOpen) {
           this._closeCommandPaletteFn?.();
         } else {
           this._openCommandPaletteFn?.();

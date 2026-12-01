@@ -244,7 +244,8 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
                     "titles": ["🌱 Новичок Библиотеки"]
                 },
                 "readingProgress": {},
-                "bookmarks": []
+                "bookmarks": [],
+                "friends": []
             }
 
             users.append(new_user)
@@ -299,6 +300,7 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
             user_id = payload.get('userId')
             new_role = payload.get('role')
             lumens_delta = payload.get('lumensDelta')
+            friends_list = payload.get('friends')
 
             db = load_database()
             users = db.get('users', [])
@@ -323,6 +325,8 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
             if lumens_delta is not None:
                 target['lumens'] = max(0, (target.get('lumens', 0) or 0) + int(lumens_delta))
                 add_server_audit_log(db, 'LUMENS_GRANTED', f'Начислено +{lumens_delta} ⬡ читателю @{target.get("username")} (Баланс: {target["lumens"]} ⬡)', 'ded')
+            if isinstance(friends_list, list):
+                target['friends'] = [str(f) for f in friends_list]
 
             save_database(db)
             self.send_json({"success": True, "user": target})

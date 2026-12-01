@@ -17,10 +17,10 @@
   </noscript>
 
   <!-- Core & Custom Stylesheets (with cache-busting v5.8.7) -->
-  <link rel="stylesheet" href="css/main.css?v=5.8.7">
-  <link rel="stylesheet" href="css/animations.css?v=5.8.7">
-  <link rel="stylesheet" href="css/reader.css?v=5.8.7">
-  <link rel="stylesheet" href="css/games.css?v=5.8.7">
+  <link rel="stylesheet" href="css/main.css?v=5.9.0">
+  <link rel="stylesheet" href="css/animations.css?v=5.9.0">
+  <link rel="stylesheet" href="css/reader.css?v=5.9.0">
+  <link rel="stylesheet" href="css/games.css?v=5.9.0">
 
   <style>
     .books-grid {
@@ -469,226 +469,143 @@
   <!-- App Wrapper -->
   <div class="app-container">
 
-    <!-- Sticky Navigation Header -->
-    <header class="app-header">
-      <div class="logo-container">
-        <div class="logo-icon-wrapper">
-          <span class="logo-symbol">CL</span>
-        </div>
-        <div class="logo-text">
-          <h1>CyberLibris <span class="logo-badge">V3.0</span></h1>
-          <div class="logo-sub">Нео-Библиотека & Геймифицированный Хаб</div>
-        </div>
-      </div>
-
-      <!-- Navigation Menu -->
-      <nav>
-        <ul class="nav-menu">
-          <li class="nav-item">
-            <button class="nav-btn active magnetic-btn" data-view="library">
-              Каталог
-            </button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-btn magnetic-btn" data-view="steam-library">
-              Библиотека
-            </button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-btn magnetic-btn" data-view="community">
-              Сообщество
-            </button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-btn magnetic-btn" data-view="games">
-              Аркада
-            </button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-btn magnetic-btn" data-view="shop">
-              Магазин
-            </button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-btn magnetic-btn" data-view="leaderboard">
-              Зал Славы
-            </button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-btn magnetic-btn" id="btn-nav-stages" title="Хроника и этапы развития платформы">
-              Хроника
-            </button>
-          </li>
-          <!-- Admin Panel Button: Strictly visible ONLY to Admin, Owner, Creator! -->
-          <li class="nav-item admin-only">
-            <button class="nav-btn magnetic-btn admin-nav-btn" data-view="admin" style="color: #ffd700; font-weight: 800; border: 1.5px solid rgba(255, 215, 0, 0.6); background: rgba(255, 215, 0, 0.12); box-shadow: 0 0 12px rgba(255, 215, 0, 0.25);">
-              👑 Панель Создателя
-            </button>
-          </li>
-        </ul>
-      </nav>
-
-      <!-- Header Controls: Theme Palette, Audio SFX, User Pill -->
-      <div class="header-actions">
-        <!-- Quick Resume Book Pill -->
-        <button class="header-resume-pill magnetic-btn hidden" id="header-resume-pill" title="Продолжить чтение">
-          <div class="resume-pill-info">
-            <span class="resume-pill-title" id="header-resume-title">Продолжить чтение</span>
-            <span class="resume-pill-meta" id="header-resume-meta">Гл. 1, 0%</span>
-          </div>
-        </button>
-
-        <!-- Command Palette Trigger Button -->
-        <button class="header-cmd-btn magnetic-btn" id="btn-open-command-palette" title="Командная строка и поиск (Ctrl+K)">
-          <span class="header-btn-icon">🔍</span>
-          <span class="cmd-text header-btn-label">Поиск</span>
-          <span class="cmd-badge-key">Ctrl+K</span>
-        </button>
-
-        <!-- Interactive Theme Palette Picker with Color Circles Preview -->
-        <div class="theme-picker-container" id="theme-picker-container">
-          <button class="theme-trigger-btn magnetic-btn" id="btn-theme-picker-trigger" title="Выбрать тему и цвет платформы">
-            <span class="current-theme-dot" id="current-theme-dot"></span>
-            <span class="header-btn-label">Тема</span>
-            <span class="theme-chevron">▾</span>
-          </button>
-          <div class="theme-palette-dropdown" id="theme-palette-dropdown">
-            <div class="theme-dropdown-header">
-              <span>Палитра атмосферы</span>
-              <span class="theme-count-badge">9 тем</span>
+    <!-- Sticky Steam-Style Navigation Header -->
+    <header class="app-header steam-header">
+      <div class="steam-header-inner">
+        <div class="steam-header-left">
+          <div class="logo-container" title="На главную (Каталог)">
+            <div class="logo-icon-wrapper">
+              <span class="logo-symbol">CL</span>
             </div>
-            <div class="theme-swatches-grid" id="theme-swatches-grid">
-              <button class="theme-swatch-item" data-theme="theme-steam" title="Классический Steam: глубокий индиго, стальной синий и зелёный">
-                <span class="theme-color-circle" style="background: linear-gradient(135deg, #1b2838, #66c0f4);"></span>
-                <span class="theme-swatch-name">Steam</span>
-              </button>
-              <button class="theme-swatch-item active" data-theme="theme-cyberpunk" title="Киберпанк: неон, бирюза и фуксия">
-                <span class="theme-color-circle" style="background: linear-gradient(135deg, #00f0ff, #ff007f);"></span>
-                <span class="theme-swatch-name">Киберпанк</span>
-              </button>
-              <button class="theme-swatch-item" data-theme="theme-cosmic" title="Глубокий космос: индиго и ультрафиолет">
-                <span class="theme-color-circle" style="background: linear-gradient(135deg, #7928ca, #4338ca);"></span>
-                <span class="theme-swatch-name">Космос</span>
-              </button>
-              <button class="theme-swatch-item" data-theme="theme-amber" title="Тёплый янтарь: уютный свет свечей и золото">
-                <span class="theme-color-circle" style="background: linear-gradient(135deg, #f59e0b, #d97706);"></span>
-                <span class="theme-swatch-name">Янтарь</span>
-              </button>
-              <button class="theme-swatch-item" data-theme="theme-matrix" title="Матрица: изумрудный терминал и цифры">
-                <span class="theme-color-circle" style="background: linear-gradient(135deg, #00ff66, #003b1f);"></span>
-                <span class="theme-swatch-name">Матрица</span>
-              </button>
-              <button class="theme-swatch-item" data-theme="theme-royal" title="Королевская аврора: фиолетовый и изумруд">
-                <span class="theme-color-circle" style="background: linear-gradient(135deg, #9d4edd, #06d6a0);"></span>
-                <span class="theme-swatch-name">Аврора</span>
-              </button>
-              <button class="theme-swatch-item" data-theme="theme-synthwave" title="Синтвейв 80-х: пурпур и закатное солнце">
-                <span class="theme-color-circle" style="background: linear-gradient(135deg, #ff007f, #ffaa00);"></span>
-                <span class="theme-swatch-name">Синтвейв</span>
-              </button>
-              <button class="theme-swatch-item" data-theme="theme-ocean" title="Глубокий океан: морская лазурь и сапфир">
-                <span class="theme-color-circle" style="background: linear-gradient(135deg, #0284c7, #06b6d4);"></span>
-                <span class="theme-swatch-name">Океан</span>
-              </button>
-              <button class="theme-swatch-item" data-theme="theme-zen" title="Дзен: минималистичный графит и туман">
-                <span class="theme-color-circle" style="background: linear-gradient(135deg, #94a3b8, #475569);"></span>
-                <span class="theme-swatch-name">Дзен</span>
-              </button>
-            </div>
-
-            <!-- Interactive Reactive Particle Shape Selector -->
-            <div class="particles-section-divider"></div>
-            <div class="theme-dropdown-header" style="margin-top: 0.65rem; margin-bottom: 0.45rem;">
-              <span>Форма частиц</span>
-              <span class="particle-mode-badge" id="current-particle-badge">Авто</span>
-            </div>
-            <div class="particles-shape-grid" id="particles-shape-grid">
-              <button class="particle-shape-btn active" data-shape="auto" title="Автоматически по выбранной теме">
-                <span class="shape-name">Авто</span>
-              </button>
-              <button class="particle-shape-btn" data-shape="stars" title="Мерцающие звёздочки и созвездия">
-                <span class="shape-name">Звёзды</span>
-              </button>
-              <button class="particle-shape-btn" data-shape="hearts" title="Неоновые пульсирующие сердечки">
-                <span class="shape-name">Сердца</span>
-              </button>
-              <button class="particle-shape-btn" data-shape="pixels" title="Ретро 8-bit пиксели и кибер-код">
-                <span class="shape-name">Пиксели</span>
-              </button>
-              <button class="particle-shape-btn" data-shape="embers" title="Огненные искры и угольки">
-                <span class="shape-name">Искры</span>
-              </button>
-              <button class="particle-shape-btn" data-shape="petals" title="Парящие золотые лепестки">
-                <span class="shape-name">Лепестки</span>
-              </button>
-              <button class="particle-shape-btn" data-shape="bubbles" title="Биолюминесцентные пузырьки">
-                <span class="shape-name">Пузыри</span>
-              </button>
+            <div class="logo-text">
+              <h1>CYBERLIBRIS</h1>
             </div>
           </div>
+
+          <!-- Steam-Style Navigation Menu with Sliding Dropdowns -->
+          <nav class="steam-nav">
+            <ul class="nav-menu steam-nav-menu">
+              <li class="nav-item steam-nav-item has-dropdown">
+                <button class="nav-btn active" data-view="library">
+                  <span>МАГАЗИН</span>
+                  <span class="nav-chevron">▾</span>
+                </button>
+                <div class="steam-nav-dropdown">
+                  <button type="button" class="steam-nav-subitem" data-sub-view="library">
+                    <span class="sub-icon">🏪</span>
+                    <div><strong>Главная витрина</strong><small>Каталог, новинки и подборки</small></div>
+                  </button>
+                  <button type="button" class="steam-nav-subitem" data-sub-genre="masterpiece">
+                    <span class="sub-icon">🏆</span>
+                    <div><strong>Шедевры классики</strong><small>Золотой фонд мировой литературы</small></div>
+                  </button>
+                  <button type="button" class="steam-nav-subitem" data-sub-view="shop">
+                    <span class="sub-icon">🎒</span>
+                    <div><strong>Магазин предметов</strong><small>Рамки, аватары и оформление</small></div>
+                  </button>
+                  <button type="button" class="steam-nav-subitem" data-sub-fn="randomBook">
+                    <span class="sub-icon">🎲</span>
+                    <div><strong>Случайная книга</strong><small>Подобрать книгу наугад</small></div>
+                  </button>
+                </div>
+              </li>
+
+              <li class="nav-item steam-nav-item has-dropdown">
+                <button class="nav-btn" data-view="steam-library">
+                  <span>БИБЛИОТЕКА</span>
+                  <span class="nav-chevron">▾</span>
+                </button>
+                <div class="steam-nav-dropdown">
+                  <button type="button" class="steam-nav-subitem" data-sub-view="steam-library">
+                    <span class="sub-icon">📚</span>
+                    <div><strong>Моя коллекция</strong><small>Книги, закладки и прогресс</small></div>
+                  </button>
+                  <button type="button" class="steam-nav-subitem" data-sub-fn="resumeLastBook">
+                    <span class="sub-icon">📖</span>
+                    <div><strong>Продолжить чтение</strong><small>Открыть последнюю главу</small></div>
+                  </button>
+                  <button type="button" class="steam-nav-subitem" data-sub-view="games">
+                    <span class="sub-icon">🎮</span>
+                    <div><strong>Аркада и мини-игры</strong><small>Викторины, опыт и Люмены</small></div>
+                  </button>
+                </div>
+              </li>
+
+              <li class="nav-item steam-nav-item has-dropdown">
+                <button class="nav-btn" data-view="community">
+                  <span>СООБЩЕСТВО</span>
+                  <span class="nav-chevron">▾</span>
+                </button>
+                <div class="steam-nav-dropdown">
+                  <button type="button" class="steam-nav-subitem" data-sub-view="community">
+                    <span class="sub-icon">💬</span>
+                    <div><strong>Обзоры читателей</strong><small>Рецензии, оценки и лайки</small></div>
+                  </button>
+                  <button type="button" class="steam-nav-subitem" data-sub-view="leaderboard">
+                    <span class="sub-icon">🏅</span>
+                    <div><strong>Зал Славы</strong><small>Рейтинг лучших схоластов</small></div>
+                  </button>
+                  <button type="button" class="steam-nav-subitem" data-sub-fn="openFriends">
+                    <span class="sub-icon">👥</span>
+                    <div><strong>Друзья и читатели</strong><small>Список друзей и поиск</small></div>
+                  </button>
+                  <button type="button" class="steam-nav-subitem" data-sub-fn="openRoadmap">
+                    <span class="sub-icon">🚀</span>
+                    <div><strong>Хроника проекта</strong><small>Этапы развития CyberLibris</small></div>
+                  </button>
+                </div>
+              </li>
+
+              <li class="nav-item steam-nav-item has-dropdown">
+                <button class="nav-btn" data-view="profile" id="nav-btn-profile-tab">
+                  <span>ПРОФИЛЬ</span>
+                  <span class="nav-chevron">▾</span>
+                </button>
+                <div class="steam-nav-dropdown">
+                  <button type="button" class="steam-nav-subitem" data-sub-view="profile">
+                    <span class="sub-icon">👤</span>
+                    <div><strong>Обзор профиля</strong><small>Статистика, витрина и полки</small></div>
+                  </button>
+                  <button type="button" class="steam-nav-subitem" data-sub-fn="openFriends">
+                    <span class="sub-icon">👥</span>
+                    <div><strong>Друзья</strong><small>Ваши друзья и статус в сети</small></div>
+                  </button>
+                  <button type="button" class="steam-nav-subitem" data-sub-view="profile-edit">
+                    <span class="sub-icon">🎨</span>
+                    <div><strong>Визуал, Тема и Атмосфера</strong><small>Стили, частицы и фоновый звук</small></div>
+                  </button>
+                  <button type="button" class="steam-nav-subitem admin-only" data-sub-view="admin" style="color: #e6c25c;">
+                    <span class="sub-icon">👑</span>
+                    <div><strong>Панель Создателя</strong><small>Пользователи, журнал и консоль</small></div>
+                  </button>
+                </div>
+              </li>
+            </ul>
+          </nav>
         </div>
 
-        <!-- Procedural Ambient Soundscape Player -->
-        <div class="ambient-sound-container" id="ambient-sound-container">
-          <button class="ambient-trigger-btn magnetic-btn" id="btn-ambient-picker-trigger" title="Фоновый эмбиент для чтения">
-            <span class="ambient-anim-bars" id="ambient-anim-bars">
-              <span></span><span></span><span></span><span></span>
-            </span>
-            <span class="header-btn-label" id="ambient-current-label">Атмосфера</span>
-            <span class="theme-chevron">▾</span>
-          </button>
-          <div class="ambient-dropdown" id="ambient-dropdown">
-            <div class="ambient-dropdown-header">
-              <span>Атмосферный звук</span>
-              <span class="theme-count-badge">Web Audio</span>
-            </div>
-            <div class="ambient-options-list">
-              <button class="ambient-opt-btn active" data-ambient="off">
-                <div class="opt-info"><strong>Без звука</strong><small>Тишина для концентрации</small></div>
-              </button>
-              <button class="ambient-opt-btn" data-ambient="rain">
-                <div class="opt-info"><strong>Неоновый Дождь</strong><small>Уютный шум дождя по стеклу</small></div>
-              </button>
-              <button class="ambient-opt-btn" data-ambient="fire">
-                <div class="opt-info"><strong>Камин в Фолиантах</strong><small>Потрескивание дров и тепло</small></div>
-              </button>
-              <button class="ambient-opt-btn" data-ambient="cyber">
-                <div class="opt-info"><strong>Космический Дрон</strong><small>Глубокий медитативный дрон</small></div>
-              </button>
-              <button class="ambient-opt-btn" data-ambient="library">
-                <div class="opt-info"><strong>Зал Академии</strong><small>Шелест страниц и акустика</small></div>
-              </button>
-            </div>
+        <!-- Right: Inline Steam Search Bar + User Account Pill -->
+        <div class="header-actions steam-header-right">
+          <div class="steam-header-search-wrap" id="header-search-wrap">
+            <input
+              type="text"
+              id="header-live-search-input"
+              class="steam-header-search-input"
+              placeholder="Поиск книг, авторов, друзей..."
+              autocomplete="off"
+              aria-label="Поиск по библиотеке"
+            >
+            <button type="button" class="steam-search-clear-btn" id="btn-header-search-clear" style="display:none;" title="Очистить">✕</button>
+            <button type="button" class="steam-search-submit-btn" id="btn-header-search-submit" title="Найти (Ctrl+K)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+            <div class="steam-search-dropdown" id="header-search-dropdown"></div>
           </div>
-        </div>
 
-        <!-- Sound Synthesizer SFX Button -->
-        <button class="header-action-btn sfx-btn magnetic-btn active" id="btn-toggle-sfx" title="Звуковые эффекты (M)">
-          <span class="header-btn-icon">🔊</span>
-          <span class="header-btn-label">Звук: Вкл</span>
-        </button>
-
-        <!-- Turbo / Eco Mode Toggle Button for Low-end Laptops -->
-        <button class="header-action-btn sfx-btn magnetic-btn" id="btn-toggle-eco" title="Турбо-режим: максимальная производительность для слабых ПК и ноутбуков">
-          <span class="header-btn-icon">⚡</span>
-          <span class="header-btn-label">Турбо: Выкл</span>
-        </button>
-
-        <!-- Keyboard Shortcuts Help Button -->
-        <button class="header-action-btn sfx-btn magnetic-btn" id="btn-open-shortcuts-help" title="Горячие клавиши (?)">
-          <span class="header-btn-icon">⌨️</span>
-          <span class="header-btn-label">Клавиши</span>
-        </button>
-
-        <!-- Creator Admin Button: Big, Golden, Highlighted! -->
-        <button class="btn btn-gold btn-sm admin-only magnetic-btn" id="btn-header-admin" data-view="admin" title="Панель Создателя (Консоль Администратора)" style="font-weight: 800; border: 1.5px solid #ffd700; background: linear-gradient(135deg, rgba(255,215,0,0.3), rgba(255,145,0,0.25)); color: #ffd700; box-shadow: 0 0 15px rgba(255, 215, 0, 0.45); padding: 0.45rem 1rem; border-radius: var(--radius-full); display: flex; align-items: center; gap: 0.45rem; cursor: pointer;">
-          <span style="font-size: 1.15rem; filter: drop-shadow(0 0 4px #ffd700);">👑</span>
-          <span>Панель Создателя</span>
-        </button>
-
-        <!-- Current User Pill -->
-        <div id="user-pill-container">
-          <!-- Populated by auth.js -->
+          <!-- Current User Pill & Opening Profile Menu -->
+          <div id="user-pill-container">
+            <!-- Populated by auth.js -->
+          </div>
         </div>
       </div>
     </header>
@@ -2168,8 +2085,8 @@
           </div>
         </div>
 
-        <!-- Interactive Tabbed Shelves Section -->
-        <div class="profile-shelves-tabbed-container">
+        <!-- Interactive Tabbed Shelves & Friends Section -->
+        <div class="profile-shelves-tabbed-container" id="profile-tabs-container">
           <div class="profile-shelves-tabs-bar">
             <button class="profile-shelf-tab active" data-profile-tab="reading">
               Читаю сейчас (<span id="profile-shelf-count-reading">0</span>)
@@ -2182,6 +2099,9 @@
             </button>
             <button class="profile-shelf-tab" data-profile-tab="reviews">
               Мои рецензии (<span id="profile-shelf-count-reviews">0</span>)
+            </button>
+            <button class="profile-shelf-tab" data-profile-tab="friends" id="profile-tab-btn-friends">
+              👥 Друзья (<span id="profile-shelf-count-friends">0</span>)
             </button>
           </div>
 
@@ -2203,6 +2123,26 @@
           <div class="profile-shelf-content" id="tab-content-reviews">
             <div id="profile-reviews-list">
               <!-- Populated by app.js -->
+            </div>
+          </div>
+          <div class="profile-shelf-content" id="tab-content-friends">
+            <div class="steam-friends-hub">
+              <div class="steam-friends-toolbar">
+                <div class="steam-friends-search-wrap">
+                  <input type="text" id="profile-friends-search-input" class="form-input" placeholder="Найти друга или читателя по имени / @логину...">
+                </div>
+                <span class="steam-friends-count-pill" id="profile-friends-summary-badge">Друзей: 0</span>
+              </div>
+
+              <div class="steam-friends-section-title">Ваши друзья в Steam-библиотеке</div>
+              <div class="steam-friends-grid" id="profile-friends-list">
+                <!-- Populated by app.js -->
+              </div>
+
+              <div class="steam-friends-section-title" style="margin-top: 1.5rem;">Найти и добавить читателей</div>
+              <div class="steam-friends-grid" id="profile-discover-users-list">
+                <!-- Populated by app.js -->
+              </div>
             </div>
           </div>
         </div>
@@ -2237,8 +2177,8 @@
               ← Назад в профиль
             </button>
             <div>
-              <h2 class="studio-title">🎨 Студия Персонализации Профиля</h2>
-              <p class="studio-subtitle">Редактируйте параметры слева и мгновенно наблюдайте за изменениями на живой витрине справа</p>
+              <h2 class="studio-title">🎨 Настройка Профиля: Визуал, Тема и Атмосфера</h2>
+              <p class="studio-subtitle">Оформление профиля, палитра интерфейса, фоновые частицы и атмосферный звук</p>
             </div>
           </div>
           <div class="studio-header-actions">
@@ -2401,6 +2341,101 @@
                   <div class="studio-bg-swatch bg-starter-swatch"></div>
                   <div class="studio-opt-name">Стартовый тусклый</div>
                   <div class="studio-opt-desc">Базовый серый фон</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- 4.5. Platform Visual Theme & Atmosphere (Moved from Header) -->
+            <div class="studio-card" id="studio-visual-atmosphere-section">
+              <div class="studio-card-header">
+                <span class="studio-card-icon">🎨</span>
+                <div>
+                  <div class="studio-card-title">Визуал: Тема Интерфейса и Атмосфера</div>
+                  <div class="studio-card-sub">Общая цветовая палитра сайта и фоновое звуковое сопровождение</div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
+                  <span>Цветовая тема платформы</span>
+                  <span class="theme-count-badge">9 тем</span>
+                </label>
+                <div class="theme-swatches-grid studio-theme-swatches" id="theme-swatches-grid">
+                  <button type="button" class="theme-swatch-item" data-theme="theme-steam" title="Классический Steam: глубокий индиго, стальной синий и зелёный">
+                    <span class="theme-color-circle" style="background: linear-gradient(135deg, #1b2838, #66c0f4);"></span>
+                    <span class="theme-swatch-name">Steam</span>
+                  </button>
+                  <button type="button" class="theme-swatch-item active" data-theme="theme-cyberpunk" title="Киберпанк: неон, бирюза и фуксия">
+                    <span class="theme-color-circle" style="background: linear-gradient(135deg, #00f0ff, #ff007f);"></span>
+                    <span class="theme-swatch-name">Киберпанк</span>
+                  </button>
+                  <button type="button" class="theme-swatch-item" data-theme="theme-cosmic" title="Глубокий космос: индиго и ультрафиолет">
+                    <span class="theme-color-circle" style="background: linear-gradient(135deg, #7928ca, #4338ca);"></span>
+                    <span class="theme-swatch-name">Космос</span>
+                  </button>
+                  <button type="button" class="theme-swatch-item" data-theme="theme-amber" title="Тёплый янтарь: уютный свет свечей и золото">
+                    <span class="theme-color-circle" style="background: linear-gradient(135deg, #f59e0b, #d97706);"></span>
+                    <span class="theme-swatch-name">Янтарь</span>
+                  </button>
+                  <button type="button" class="theme-swatch-item" data-theme="theme-matrix" title="Матрица: изумрудный терминал и цифры">
+                    <span class="theme-color-circle" style="background: linear-gradient(135deg, #00ff66, #003b1f);"></span>
+                    <span class="theme-swatch-name">Матрица</span>
+                  </button>
+                  <button type="button" class="theme-swatch-item" data-theme="theme-royal" title="Королевская аврора: фиолетовый и изумруд">
+                    <span class="theme-color-circle" style="background: linear-gradient(135deg, #9d4edd, #06d6a0);"></span>
+                    <span class="theme-swatch-name">Аврора</span>
+                  </button>
+                  <button type="button" class="theme-swatch-item" data-theme="theme-synthwave" title="Синтвейв 80-х: пурпур и закатное солнце">
+                    <span class="theme-color-circle" style="background: linear-gradient(135deg, #ff007f, #ffaa00);"></span>
+                    <span class="theme-swatch-name">Синтвейв</span>
+                  </button>
+                  <button type="button" class="theme-swatch-item" data-theme="theme-ocean" title="Глубокий океан: морская лазурь и сапфир">
+                    <span class="theme-color-circle" style="background: linear-gradient(135deg, #0284c7, #06b6d4);"></span>
+                    <span class="theme-swatch-name">Океан</span>
+                  </button>
+                  <button type="button" class="theme-swatch-item" data-theme="theme-zen" title="Дзен: минималистичный графит и туман">
+                    <span class="theme-color-circle" style="background: linear-gradient(135deg, #94a3b8, #475569);"></span>
+                    <span class="theme-swatch-name">Дзен</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-top: 1.2rem;">
+                <label class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
+                  <span>Атмосфера (Фоновый эмбиент для чтения)</span>
+                  <span class="particle-mode-badge" id="ambient-current-label">🎧 Без звука</span>
+                </label>
+                <div class="ambient-options-list studio-ambient-grid" id="studio-ambient-options">
+                  <button type="button" class="ambient-opt-btn active" data-ambient="off">
+                    <div class="opt-info"><strong>Без звука</strong><small>Тишина</small></div>
+                  </button>
+                  <button type="button" class="ambient-opt-btn" data-ambient="rain">
+                    <div class="opt-info"><strong>Неоновый Дождь</strong><small>Шум дождя</small></div>
+                  </button>
+                  <button type="button" class="ambient-opt-btn" data-ambient="fire">
+                    <div class="opt-info"><strong>Камин в Фолиантах</strong><small>Уютный треск</small></div>
+                  </button>
+                  <button type="button" class="ambient-opt-btn" data-ambient="cyber">
+                    <div class="opt-info"><strong>Космический Дрон</strong><small>Медитация</small></div>
+                  </button>
+                  <button type="button" class="ambient-opt-btn" data-ambient="library">
+                    <div class="opt-info"><strong>Зал Академии</strong><small>Шелест страниц</small></div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="studio-visual-toggles-row">
+                <button type="button" class="btn btn-secondary btn-sm active" id="btn-toggle-sfx">
+                  <span class="header-btn-icon">🔊</span>
+                  <span class="header-btn-label">Звук: Вкл</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-eco">
+                  <span class="header-btn-icon">⚡</span>
+                  <span class="header-btn-label">Турбо: Выкл</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-open-shortcuts-help">
+                  <span class="header-btn-icon">⌨️</span>
+                  <span>Горячие клавиши</span>
                 </button>
               </div>
             </div>
@@ -3965,17 +4000,17 @@
   <div id="toast-container"></div>
 
   <!-- Scripts (with cache-busting v5.8.7) -->
-  <script src="js/audio.js?v=5.8.7"></script>
-  <script src="js/background.js?v=5.8.7"></script>
-  <script src="js/github.js?v=5.8.7"></script>
-  <script src="js/db.js?v=5.8.7"></script>
-  <script src="js/auth.js?v=5.8.7"></script>
-  <script src="js/bookRelay.js?v=5.8.7"></script>
-  <script src="js/recommendations.js?v=5.8.7"></script>
-  <script src="js/openlibrary.js?v=5.8.7"></script>
-  <script src="js/reader.js?v=5.8.7"></script>
-  <script src="js/games.js?v=5.8.7"></script>
-  <script src="js/admin.js?v=5.8.7"></script>
-  <script src="js/app.js?v=5.8.7"></script>
+  <script src="js/audio.js?v=5.9.0"></script>
+  <script src="js/background.js?v=5.9.0"></script>
+  <script src="js/github.js?v=5.9.0"></script>
+  <script src="js/db.js?v=5.9.0"></script>
+  <script src="js/auth.js?v=5.9.0"></script>
+  <script src="js/bookRelay.js?v=5.9.0"></script>
+  <script src="js/recommendations.js?v=5.9.0"></script>
+  <script src="js/openlibrary.js?v=5.9.0"></script>
+  <script src="js/reader.js?v=5.9.0"></script>
+  <script src="js/games.js?v=5.9.0"></script>
+  <script src="js/admin.js?v=5.9.0"></script>
+  <script src="js/app.js?v=5.9.0"></script>
 </body>
 </html>

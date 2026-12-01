@@ -261,7 +261,8 @@ class AuthManager {
         titles: ['🌱 Новичок Библиотеки']
       },
       readingProgress: {},
-      bookmarks: []
+      bookmarks: [],
+      friends: []
     };
 
     window.dbEngine.getUsers().push(newUser);
@@ -499,6 +500,9 @@ class AuthManager {
         const xpPct = Math.min(100, Math.round((xpCurrent / xpNeeded) * 100));
 
         const allUsers = window.dbEngine?.getUsers() || [];
+        const friendsCount = Array.isArray(user.friends) ? user.friends.length : 0;
+        const isMuted = !!window.soundEngine?.isMuted;
+        const isEco = document.body.classList.contains('eco-mode');
         const otherUsersHtml = allUsers.map(u => {
           const isCurrent = u.id === user.id;
           return `
@@ -517,10 +521,10 @@ class AuthManager {
 
         pill.innerHTML = `
           <div class="steam-user-container" id="steam-user-container">
-            <div class="steam-profile-pill magnetic-btn" id="btn-steam-profile-trigger" title="Открыть меню профиля Steam">
+            <div class="steam-profile-pill" id="btn-steam-profile-trigger" title="Открыть меню профиля Steam">
               <div class="steam-avatar-badge">${user.avatar || '📖'}</div>
               <div class="steam-pill-meta">
-                <div class="steam-pill-name">${roleIcon} ${user.displayName || user.username}</div>
+                <div class="steam-pill-name">${roleIcon ? roleIcon + ' ' : ''}${user.displayName || user.username}</div>
                 <div class="steam-pill-stats">
                   <span class="steam-pill-level">Ур. ${user.level}</span>
                   <span>•</span>
@@ -552,24 +556,39 @@ class AuthManager {
 
               <div class="steam-drop-actions-list">
                 ${this.isAdmin() ? `
-                  <button class="steam-drop-item" data-action="admin" style="background: linear-gradient(135deg, rgba(255,215,0,0.22), rgba(255,145,0,0.18)); border: 1.5px solid #ffd700; color: #ffd700; font-weight: 800; margin-bottom: 0.6rem; border-radius: 6px; box-shadow: 0 0 12px rgba(255,215,0,0.25);">
-                    <span class="steam-drop-item-icon">👑</span> <span>Панель Создателя (Админка)</span>
+                  <button class="steam-drop-item steam-drop-item-admin" data-action="admin">
+                    <span class="steam-drop-item-icon">👑</span>
+                    <span>Панель Создателя (Админка)</span>
                   </button>
                 ` : ''}
                 <button class="steam-drop-item" data-action="profile">
                   <span class="steam-drop-item-icon">👤</span> <span>Мой профиль читателя</span>
                 </button>
-                <button class="steam-drop-item" data-action="profile-edit">
-                  <span class="steam-drop-item-icon">🎨</span> <span>Редактировать профиль</span>
+                <button class="steam-drop-item" data-action="friends">
+                  <span class="steam-drop-item-icon">👥</span>
+                  <span style="flex:1;">Друзья</span>
+                  <span class="steam-drop-count-badge">${friendsCount}</span>
+                </button>
+                <button class="steam-drop-item" data-action="profile-visual">
+                  <span class="steam-drop-item-icon">🎨</span> <span>Визуал, Тема и Атмосфера</span>
                 </button>
                 <button class="steam-drop-item" data-action="inventory">
-                  <span class="steam-drop-item-icon">🎒</span> <span>Инвентарь & Артефакты</span>
-                </button>
-                <button class="steam-drop-item" data-action="themes">
-                  <span class="steam-drop-item-icon">🎨</span> <span>Темы & Частицы фона</span>
+                  <span class="steam-drop-item-icon">🎒</span> <span>Магазин & Артефакты</span>
                 </button>
                 <button class="steam-drop-item" data-action="roadmap">
-                  <span class="steam-drop-item-icon">🚀</span> <span>Этапы развития сайта</span>
+                  <span class="steam-drop-item-icon">🚀</span> <span>Хроника развития</span>
+                </button>
+              </div>
+
+              <div class="steam-drop-sys-row">
+                <button type="button" class="steam-drop-sys-btn ${!isMuted ? 'active' : ''}" id="btn-drop-toggle-sfx" title="Звуковые эффекты">
+                  <span>${isMuted ? '🔇' : '🔊'}</span> <span>Звук</span>
+                </button>
+                <button type="button" class="steam-drop-sys-btn ${isEco ? 'active' : ''}" id="btn-drop-toggle-eco" title="Турбо-режим (упрощённые эффекты)">
+                  <span>⚡</span> <span>Турбо</span>
+                </button>
+                <button type="button" class="steam-drop-sys-btn" id="btn-drop-shortcuts" title="Горячие клавиши">
+                  <span>⌨️</span> <span>Клавиши</span>
                 </button>
               </div>
 
@@ -594,7 +613,7 @@ class AuthManager {
         this.bindSteamDropdown();
       } else {
         pill.innerHTML = `
-          <button class="btn btn-primary btn-sm magnetic-btn" id="btn-open-login" style="padding:0.45rem 1rem;">
+          <button class="btn btn-primary btn-sm" id="btn-open-login" style="padding:0.42rem 0.95rem;">
             👤 Войти / Регистрация
           </button>
         `;
@@ -617,7 +636,7 @@ class AuthManager {
     trigger.addEventListener('click', (e) => {
       e.stopPropagation();
       const isOpen = dropdown.classList.contains('open');
-      document.querySelectorAll('.steam-profile-dropdown, .theme-palette-dropdown, .ambient-dropdown').forEach(d => d.classList.remove('open'));
+      document.querySelectorAll('.steam-profile-dropdown, .steam-nav-item.open, .steam-search-dropdown.open').forEach(d => d.classList.remove('open'));
       trigger.classList.toggle('active', !isOpen);
       dropdown.classList.toggle('open', !isOpen);
     });
@@ -642,16 +661,37 @@ class AuthManager {
           window.app?.switchView?.('admin');
         } else if (action === 'profile') {
           window.app?.switchView?.('profile');
-        } else if (action === 'profile-edit') {
-          window.app?.switchView?.('profile-edit');
+        } else if (action === 'friends') {
+          window.app?.openProfileFriends?.();
+        } else if (action === 'profile-visual' || action === 'profile-edit' || action === 'themes') {
+          window.app?.openProfileVisualSettings?.();
         } else if (action === 'inventory') {
           window.app?.switchView?.('shop');
-        } else if (action === 'themes') {
-          document.getElementById('btn-theme-picker-trigger')?.click();
         } else if (action === 'roadmap') {
           window.app?.openRoadmapModal?.();
         }
       });
+    });
+
+    // Quick system toggles inside opening profile dropdown
+    document.getElementById('btn-drop-toggle-sfx')?.addEventListener('click', (e) => {
+      const isMuted = window.soundEngine?.toggleMute?.();
+      window.app?.updateAudioButtonState?.();
+      e.currentTarget.classList.toggle('active', !isMuted);
+      e.currentTarget.innerHTML = `<span>${isMuted ? '🔇' : '🔊'}</span> <span>Звук</span>`;
+      window.app?.showToast?.(isMuted ? 'Звук выключен' : 'Звуковые эффекты включены', 'info');
+    });
+
+    document.getElementById('btn-drop-toggle-eco')?.addEventListener('click', (e) => {
+      window.app?.toggleEcoMode?.();
+      const isEco = document.body.classList.contains('eco-mode');
+      e.currentTarget.classList.toggle('active', isEco);
+    });
+
+    document.getElementById('btn-drop-shortcuts')?.addEventListener('click', () => {
+      dropdown.classList.remove('open');
+      trigger.classList.remove('active');
+      window.app?.openModal?.('modal-shortcuts-help');
     });
 
     // Quick user switch in dropdown
