@@ -5,6 +5,21 @@
  */
 class AdminEngine {
   constructor() {
+    this.limits = {
+      users: 5,
+      journal: 5,
+      audit: 6,
+      books: 6
+    };
+    this.defaultLimits = { ...this.limits };
+    this.stepSizes = {
+      users: 5,
+      journal: 5,
+      audit: 8,
+      books: 8
+    };
+    this.cliAcIndex = 0;
+    this.cliAcItems = [];
     this.init();
   }
 
@@ -66,6 +81,18 @@ class AdminEngine {
       this.renderAdminView();
     });
 
+    // Collapsible Accordion Headers
+    document.querySelectorAll('[data-admin-toggle]').forEach((header) => {
+      header.addEventListener('click', () => {
+        const targetId = header.dataset.adminToggle;
+        const card = document.getElementById(targetId);
+        if (card) {
+          card.classList.toggle('open');
+          if (window.soundEngine) window.soundEngine.playClick();
+        }
+      });
+    });
+
     // Root Terminal CLI Bindings
     this.bindCLI();
   }
@@ -73,11 +100,186 @@ class AdminEngine {
   bindCLI() {
     const form = document.getElementById('admin-cli-form');
     const input = document.getElementById('admin-cli-input');
+    const popup = document.getElementById('cli-autocomplete-popup');
     if (!form || !input) return;
+
+    const commands = [
+      { name: 'help', syntax: 'help', desc: 'Список всех доступных команд консоли' },
+      { name: 'users', syntax: 'users', desc: 'Вывести таблицу всех пользователей из БД' },
+      { name: 'grant', syntax: 'grant <логин> <сумма>', desc: 'Начислить Люмены читателю (напр: grant ivan_reader 300)', hasArgs: true },
+      { name: 'setrole', syntax: 'setrole <логин> <роль>', desc: 'Назначить роль (user, moderator, admin, owner)', hasArgs: true },
+      { name: 'db', syntax: 'db', desc: 'Статистика и размер файла базы данных JSON' },
+      { name: 'ping', syntax: 'ping', desc: 'Проверить задержку и статус сервера / CDN' },
+      { name: 'curl', syntax: 'curl <путь>', desc: 'Прямой GET-запрос к API (/api/users, database.json)', hasArgs: true },
+      { name: 'clear', syntax: 'clear', desc: 'Очистить окно терминала' }
+    ];
+
+    const getSuggestions = (rawVal) => {
+      const cleanVal = rawVal.replace(/^\//, '');
+      const endsWithSpace = /\s$/.test(cleanVal);
+      const tokens = cleanVal.trim() ? cleanVal.trim().split(/\s+/) : [];
+
+      if (tokens.length === 0 || (tokens.length === 1 && !endsWithSpace)) {
+        const prefix = (tokens[0] || '').toLowerCase();
+        return commands
+          .filter(c => !prefix || c.name.startsWith(prefix))
+          .map(c => ({
+            insertText: c.name + (c.hasArgs ? ' ' : ''),
+            label: `/${c.syntax}`,
+            desc: c.desc,
+            kind: 'CMD'
+          }));
+      }
+
+      const cmd = tokens[0].toLowerCase();
+      if (cmd === 'grant' || cmd === 'setrole') {
+        if (tokens.length === 1 || (tokens.length === 2 && !endsWithSpace)) {
+          const uPrefix = (tokens[1] || '').replace(/^@/, '').toLowerCase();
+          const allUsers = window.dbEngine?.getUsers?.() || [];
+          return allUsers
+            .filter(u => !uPrefix || (u.username || '').toLowerCase().includes(uPrefix))
+            .slice(0, 8)
+            .map(u => ({
+              insertText: `${cmd} ${u.username} `,
+              label: `@${u.username}`,
+              desc: `${u.displayName || u.username} · ${(u.role || 'user').toUpperCase()} · ${u.lumens || 0} ⬡`,
+              kind: 'PLAYER'
+            }));
+        }
+        if (cmd === 'grant' && (tokens.length === 2 || (tokens.length === 3 && !endsWithSpace))) {
+          return ['100', '300', '500', '1000'].map(amt => ({
+            insertText: `${cmd} ${tokens[1]} ${amt}`,
+            label: `${amt} ⬡`,
+            desc: `Начислить ${amt} Люменов`,
+            kind: 'AMOUNT'
+          }));
+        }
+        if (cmd === 'setrole' && (tokens.length === 2 || (tokens.length === 3 && !endsWithSpace))) {
+          const rPrefix = (tokens[2] || '').toLowerCase();
+          const roles = [
+            { r: 'user', d: 'Обычный читатель' },
+            { r: 'moderator', d: 'Модератор [MOD]' },
+            { r: 'admin', d: 'Администратор [ADMIN]' },
+            { r: 'owner', d: 'Владелец Хаба [OWNER]' },
+            { r: 'creator', d: 'Создатель [CREATOR]' }
+          ];
+          return roles
+            .filter(item => !rPrefix || item.r.startsWith(rPrefix))
+            .map(item => ({
+              insertText: `${cmd} ${tokens[1]} ${item.r}`,
+              label: item.r,
+              desc: item.d,
+              kind: 'ROLE'
+            }));
+        }
+      }
+
+      if (cmd === 'curl' && (tokens.length === 1 || (tokens.length === 2 && !endsWithSpace))) {
+        const pPrefix = (tokens[1] || '').toLowerCase();
+        return [
+          { p: '/api/users', d: 'Список пользователей сервера' },
+          { p: '/api/health', d: 'Статус работы бэкенда' },
+          { p: 'database.json', d: 'Статический JSON файл базы' }
+        ]
+          .filter(x => !pPrefix || x.p.toLowerCase().includes(pPrefix))
+          .map(x => ({
+            insertText: `curl ${x.p}`,
+            label: x.p,
+            desc: x.d,
+            kind: 'PATH'
+          }));
+      }
+
+      return [];
+    };
+
+    const renderPopup = (items) => {
+      if (!popup) return;
+      this.cliAcItems = items;
+      if (!items.length) {
+        popup.classList.remove('open');
+        popup.innerHTML = '';
+        return;
+      }
+      if (this.cliAcIndex >= items.length) this.cliAcIndex = 0;
+
+      popup.innerHTML = items.map((item, idx) => `
+        <button type="button" class="mc-ac-item ${idx === this.cliAcIndex ? 'active' : ''}" data-ac-idx="${idx}">
+          <span class="mc-ac-kind">${item.kind}</span>
+          <span class="mc-ac-cmd">${item.label}</span>
+          <span class="mc-ac-desc">${item.desc}</span>
+        </button>
+      `).join('');
+      popup.classList.add('open');
+
+      popup.querySelectorAll('.mc-ac-item').forEach(btn => {
+        btn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          const idx = parseInt(btn.dataset.acIdx, 10);
+          applySuggestion(idx);
+        });
+      });
+    };
+
+    const applySuggestion = (idx) => {
+      const item = this.cliAcItems[idx];
+      if (!item) return;
+      input.value = item.insertText;
+      input.focus();
+      this.cliAcIndex = 0;
+      const nextItems = getSuggestions(input.value);
+      if (item.insertText.endsWith(' ')) {
+        renderPopup(nextItems);
+      } else {
+        popup?.classList.remove('open');
+      }
+    };
+
+    input.addEventListener('input', () => {
+      this.cliAcIndex = 0;
+      renderPopup(getSuggestions(input.value));
+    });
+
+    input.addEventListener('focus', () => {
+      if (input.value.trim() || document.activeElement === input) {
+        renderPopup(getSuggestions(input.value));
+      }
+    });
+
+    input.addEventListener('keydown', (e) => {
+      const isOpen = popup && popup.classList.contains('open') && this.cliAcItems.length > 0;
+      if (e.key === 'ArrowUp' && isOpen) {
+        e.preventDefault();
+        this.cliAcIndex = (this.cliAcIndex - 1 + this.cliAcItems.length) % this.cliAcItems.length;
+        renderPopup(this.cliAcItems);
+      } else if (e.key === 'ArrowDown' && isOpen) {
+        e.preventDefault();
+        this.cliAcIndex = (this.cliAcIndex + 1) % this.cliAcItems.length;
+        renderPopup(this.cliAcItems);
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        if (!isOpen) {
+          this.cliAcIndex = 0;
+          renderPopup(getSuggestions(input.value));
+        } else {
+          applySuggestion(this.cliAcIndex);
+        }
+      } else if (e.key === 'Escape' && isOpen) {
+        e.preventDefault();
+        popup.classList.remove('open');
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!form.contains(e.target) && popup && !popup.contains(e.target)) {
+        popup.classList.remove('open');
+      }
+    });
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const cmd = input.value.trim();
+      popup?.classList.remove('open');
+      const cmd = input.value.trim().replace(/^\//, '');
       if (!cmd) return;
       input.value = '';
       this.execCLICommand(cmd);
@@ -315,13 +517,62 @@ class AdminEngine {
     document.getElementById('admin-stat-sha').textContent = window.githubSync.config.lastCommitSha || 'a9f3e12';
   }
 
+  renderProgressivePager(pagerId, showingCount, totalCount, key, renderFn) {
+    const pager = document.getElementById(pagerId);
+    if (!pager) return;
+    pager.innerHTML = '';
+
+    const def = this.defaultLimits[key] || 5;
+    const step = this.stepSizes[key] || 5;
+
+    if (totalCount <= def) {
+      if (totalCount > 0) {
+        pager.innerHTML = `<span class="admin-pager-info">Показано: ${totalCount} из ${totalCount}</span>`;
+      }
+      return;
+    }
+
+    const remaining = Math.max(0, totalCount - showingCount);
+    const nextBatch = Math.min(step, remaining);
+
+    pager.innerHTML = `
+      <span class="admin-pager-info">Показано: <strong>${showingCount}</strong> из <strong>${totalCount}</strong></span>
+      <div class="admin-pager-btns">
+        ${remaining > 0 ? `<button type="button" class="btn btn-primary btn-sm btn-admin-more">Выдвинуть ещё +${nextBatch} ▾</button>` : ''}
+        ${remaining > 0 ? `<button type="button" class="btn btn-secondary btn-sm btn-admin-all">Показать все (${totalCount})</button>` : ''}
+        ${showingCount > def ? `<button type="button" class="btn btn-secondary btn-sm btn-admin-collapse">Свернуть ▲</button>` : ''}
+      </div>
+    `;
+
+    pager.querySelector('.btn-admin-more')?.addEventListener('click', () => {
+      this.limits[key] = (this.limits[key] || def) + step;
+      renderFn.call(this);
+      if (window.soundEngine) window.soundEngine.playClick();
+    });
+
+    pager.querySelector('.btn-admin-all')?.addEventListener('click', () => {
+      this.limits[key] = totalCount;
+      renderFn.call(this);
+      if (window.soundEngine) window.soundEngine.playClick();
+    });
+
+    pager.querySelector('.btn-admin-collapse')?.addEventListener('click', () => {
+      this.limits[key] = def;
+      renderFn.call(this);
+      if (window.soundEngine) window.soundEngine.playClick();
+    });
+  }
+
   renderBooksTable() {
     const tbody = document.getElementById('admin-books-tbody');
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    const books = window.dbEngine.getBooks();
-    books.forEach((book) => {
+    const allBooks = window.dbEngine.getBooks();
+    const limit = this.limits.books || 6;
+    const visibleBooks = allBooks.slice(0, limit);
+
+    visibleBooks.forEach((book) => {
       const tr = document.createElement('tr');
       const rarityBadge = book.rarity === 'legendary' ? '<span class="rarity-badge-legendary">🟠 ЛЕГЕНДАРНАЯ</span>' :
                           book.rarity === 'epic' ? '<span class="rarity-badge-epic">🟣 ЭПИЧЕСКАЯ</span>' :
@@ -329,11 +580,11 @@ class AdminEngine {
                           '<span class="rarity-badge-common">⚪ ОБЫЧНАЯ</span>';
 
       tr.innerHTML = `
-        <td><strong style="color: #fff;">${book.title}</strong></td>
-        <td>${book.author}</td>
+        <td><strong style="color: #f8fafc;">${book.title}</strong></td>
+        <td style="color: #cbd5e1;">${book.author}</td>
         <td>${rarityBadge}</td>
-        <td>Сложность: ${book.complexity || 3}/5</td>
-        <td>⭐ ${book.rating || '5.0'}</td>
+        <td style="color: #e2e8f0;">Сложность: ${book.complexity || 3}/5</td>
+        <td style="color: #ffd700; font-weight: 700;">⭐ ${book.rating || '5.0'}</td>
         <td>
           <button class="btn btn-secondary btn-sm btn-delete-book" data-id="${book.id}">Удалить</button>
         </td>
@@ -350,6 +601,8 @@ class AdminEngine {
 
       tbody.appendChild(tr);
     });
+
+    this.renderProgressivePager('admin-books-pager', visibleBooks.length, allBooks.length, 'books', this.renderBooksTable);
   }
 
   renderUsersTable() {
@@ -358,9 +611,11 @@ class AdminEngine {
     tbody.innerHTML = '';
 
     const currentUser = window.auth.currentUser;
-    const users = window.dbEngine.getUsers();
+    const allUsers = window.dbEngine.getUsers();
+    const limit = this.limits.users || 5;
+    const visibleUsers = allUsers.slice(0, limit);
 
-    users.forEach((user) => {
+    visibleUsers.forEach((user) => {
       const tr = document.createElement('tr');
       const isSelf = currentUser && currentUser.id === user.id;
       const canManageThisUser = window.auth.canManage(user);
@@ -368,12 +623,11 @@ class AdminEngine {
 
       let actionButtons = '';
       if (isSelf) {
-        actionButtons = '<span style="color: var(--accent-cyan); font-weight: 700; font-size: 0.8rem;">(Это вы • Защита от удаления)</span>';
+        actionButtons = '<span style="color: #66c0f4; font-weight: 700; font-size: 0.84rem;">(Это вы • Защита)</span>';
       } else if (canManageThisUser) {
-        // Dropdown or cycle button depending on hierarchy
         actionButtons = `
           <div style="display: flex; gap: 0.4rem; align-items: center;">
-            <select class="form-select select-role-change" data-id="${user.id}" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; width: auto;">
+            <select class="form-select select-role-change" data-id="${user.id}" style="padding: 0.3rem 0.55rem; font-size: 0.84rem; width: auto;">
               ${window.auth.isCreator() ? '<option value="creator" ' + (user.role === 'creator' ? 'selected' : '') + '>Создатель</option>' : ''}
               ${window.auth.isCreator() ? '<option value="owner" ' + (user.role === 'owner' ? 'selected' : '') + '>Овнер</option>' : ''}
               <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Админ</option>
@@ -384,7 +638,7 @@ class AdminEngine {
           </div>
         `;
       } else {
-        actionButtons = '<span style="color: var(--text-dim); font-size: 0.8rem;">Нет доступа (выше рангом)</span>';
+        actionButtons = '<span style="color: #94a3b8; font-size: 0.84rem;">Нет доступа</span>';
       }
 
       tr.innerHTML = `
@@ -394,15 +648,15 @@ class AdminEngine {
               <div class="avatar-inner">${user.avatar || '📖'}</div>
             </div>
             <div>
-              <strong style="color: #fff;">${user.displayName || user.username}</strong>
-              <div style="color: var(--text-muted); font-size: 0.78rem;">@${user.username}</div>
+              <strong style="color: #f8fafc;">${user.displayName || user.username}</strong>
+              <div style="color: #94a3b8; font-size: 0.8rem;">@${user.username}</div>
             </div>
           </div>
         </td>
         <td>${badgeHTML}</td>
-        <td>Ур. ${user.level}</td>
-        <td>${user.lumens || 0} ⬡</td>
-        <td>${user.stats?.booksRead || 0} книг / ${user.stats?.gamesWon || 0} игр</td>
+        <td style="color: #e2e8f0; font-weight: 600;">Ур. ${user.level}</td>
+        <td style="color: #ffd700; font-weight: 700;">${user.lumens || 0} ⬡</td>
+        <td style="color: #cbd5e1;">${user.stats?.booksRead || 0} книг / ${user.stats?.gamesWon || 0} игр</td>
         <td>${actionButtons}</td>
       `;
 
@@ -451,6 +705,8 @@ class AdminEngine {
 
       tbody.appendChild(tr);
     });
+
+    this.renderProgressivePager('admin-users-pager', visibleUsers.length, allUsers.length, 'users', this.renderUsersTable);
   }
 
   renderUsersJournal() {
@@ -468,12 +724,10 @@ class AdminEngine {
       badgeCount.textContent = `${users.length} аккаунтов`;
     }
 
-    // Filter by role
     if (roleFilter !== 'all') {
       users = users.filter((u) => u.role === roleFilter);
     }
 
-    // Filter by search query
     if (searchQuery) {
       users = users.filter((u) => {
         const uName = (u.username || '').toLowerCase();
@@ -486,19 +740,22 @@ class AdminEngine {
     if (users.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-dim);">
+          <td colspan="8" style="text-align: center; padding: 2rem; color: #94a3b8;">
             По заданным критериям пользователей не найдено.
           </td>
         </tr>
       `;
+      this.renderProgressivePager('admin-journal-pager', 0, 0, 'journal', this.renderUsersJournal);
       return;
     }
 
-    users.forEach((user, index) => {
+    const limit = this.limits.journal || 5;
+    const visibleUsers = users.slice(0, limit);
+
+    visibleUsers.forEach((user, index) => {
       const tr = document.createElement('tr');
       const badgeHTML = window.auth.getRoleBadgeHTML(user.role, user.level);
 
-      // Format registration date
       let dateStr = 'Стартовый аккаунт';
       if (user.registeredAt) {
         try {
@@ -512,40 +769,42 @@ class AdminEngine {
       }
 
       tr.innerHTML = `
-        <td style="font-family: var(--font-mono); color: var(--text-muted); font-size: 0.8rem;">#${index + 1}</td>
-        <td style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent-cyan);">${dateStr}</td>
+        <td style="font-family: var(--font-mono); color: #94a3b8; font-size: 0.84rem;">#${index + 1}</td>
+        <td style="font-family: var(--font-mono); font-size: 0.84rem; color: #66c0f4;">${dateStr}</td>
         <td>
           <div style="display: flex; align-items: center; gap: 0.6rem;">
             <div class="avatar-frame-wrap ${user.avatarFrame || 'frame-default'}" style="width: 32px; height: 32px; font-size: 1rem;">
               <div class="avatar-inner">${user.avatar || '📖'}</div>
             </div>
             <div>
-              <strong style="color: #fff;">${user.displayName || user.username}</strong>
-              <div style="color: var(--text-muted); font-size: 0.78rem;">@${user.username}</div>
+              <strong style="color: #f8fafc;">${user.displayName || user.username}</strong>
+              <div style="color: #94a3b8; font-size: 0.8rem;">@${user.username}</div>
             </div>
           </div>
         </td>
         <td>
           <div>${badgeHTML}</div>
-          <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.2rem;">${user.title || ''}</div>
+          <div style="font-size: 0.78rem; color: #cbd5e1; margin-top: 0.2rem;">${user.title || ''}</div>
         </td>
         <td>
-          <div style="font-weight: 700; color: #fff;">Ур. ${user.level || 1}</div>
-          <div style="font-size: 0.75rem; color: var(--text-dim);">${user.xp || 0} XP</div>
+          <div style="font-weight: 700; color: #f8fafc;">Ур. ${user.level || 1}</div>
+          <div style="font-size: 0.78rem; color: #94a3b8;">${user.xp || 0} XP</div>
         </td>
         <td>
           <span style="color: #ffd700; font-weight: 700; font-family: var(--font-mono);">${user.lumens || 0} ⬡</span>
         </td>
-        <td style="font-size: 0.8rem; color: var(--text-muted);">
+        <td style="font-size: 0.84rem; color: #cbd5e1;">
           📖 ${user.stats?.booksRead || 0} книг / 🎮 ${user.stats?.gamesWon || 0} игр
         </td>
         <td>
-          <code style="font-size: 0.75rem; color: var(--text-dim); background: rgba(0,0,0,0.3); padding: 0.15rem 0.35rem; border-radius: 4px;">${user.id}</code>
+          <code style="font-size: 0.78rem; color: #cbd5e1; background: rgba(0,0,0,0.4); padding: 0.2rem 0.45rem; border-radius: 4px;">${user.id}</code>
         </td>
       `;
 
       tbody.appendChild(tr);
     });
+
+    this.renderProgressivePager('admin-journal-pager', visibleUsers.length, users.length, 'journal', this.renderUsersJournal);
   }
 
   renderAuditLogsTable() {
@@ -562,15 +821,19 @@ class AdminEngine {
     if (logs.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="4" style="text-align: center; padding: 1.5rem; color: var(--text-dim);">
+          <td colspan="4" style="text-align: center; padding: 1.5rem; color: #94a3b8;">
             События еще не зафиксированы.
           </td>
         </tr>
       `;
+      this.renderProgressivePager('admin-audit-pager', 0, 0, 'audit', this.renderAuditLogsTable);
       return;
     }
 
-    logs.slice(0, 30).forEach((log) => {
+    const limit = this.limits.audit || 6;
+    const visibleLogs = logs.slice(0, limit);
+
+    visibleLogs.forEach((log) => {
       const tr = document.createElement('tr');
       let timeStr = '';
       try {
@@ -580,33 +843,34 @@ class AdminEngine {
         timeStr = log.timestamp;
       }
 
-      // Action badges with distinctive styles
       let actionBadge = '';
       const act = log.action || '';
       if (act === 'USER_REGISTERED') {
-        actionBadge = '<span class="logo-badge" style="border-color:#00ff88; color:#00ff88; background:rgba(0,255,136,0.12);">✨ РЕГИСТРАЦИЯ</span>';
+        actionBadge = '<span class="logo-badge" style="border-color:#4ade80; color:#4ade80; background:rgba(74,222,128,0.12);">✨ РЕГИСТРАЦИЯ</span>';
       } else if (act === 'USER_LOGIN') {
-        actionBadge = '<span class="logo-badge" style="border-color:#00f0ff; color:#00f0ff; background:rgba(0,240,255,0.12);">🔑 ВХОД</span>';
+        actionBadge = '<span class="logo-badge" style="border-color:#66c0f4; color:#66c0f4; background:rgba(102,192,244,0.12);">🔑 ВХОД</span>';
       } else if (act === 'USER_LOGOUT') {
-        actionBadge = '<span class="logo-badge" style="border-color:#9d4edd; color:#9d4edd; background:rgba(157,78,221,0.12);">🚪 ВЫХОД</span>';
+        actionBadge = '<span class="logo-badge" style="border-color:#c084fc; color:#c084fc; background:rgba(192,132,252,0.12);">🚪 ВЫХОД</span>';
       } else if (act === 'USER_ROLE_CHANGED') {
-        actionBadge = '<span class="logo-badge" style="border-color:#ff9100; color:#ff9100; background:rgba(255,145,0,0.12);">⚡ СМЕНА РОЛИ</span>';
+        actionBadge = '<span class="logo-badge" style="border-color:#fbbf24; color:#fbbf24; background:rgba(251,191,36,0.12);">⚡ СМЕНА РОЛИ</span>';
       } else if (act === 'LUMENS_GRANTED') {
         actionBadge = '<span class="logo-badge" style="border-color:#ffd700; color:#ffd700; background:rgba(255,215,0,0.12);">⬡ ЛЮМЕНЫ</span>';
       } else if (act === 'USER_UPDATE') {
-        actionBadge = '<span class="logo-badge" style="border-color:#00bbf9; color:#00bbf9; background:rgba(0,187,249,0.12);">✏️ ОБНОВЛЕНИЕ</span>';
+        actionBadge = '<span class="logo-badge" style="border-color:#38bdf8; color:#38bdf8; background:rgba(56,189,248,0.12);">✏️ ОБНОВЛЕНИЕ</span>';
       } else {
-        actionBadge = `<strong style="color: var(--accent-cyan); font-family: var(--font-mono); font-size: 0.8rem;">${act}</strong>`;
+        actionBadge = `<strong style="color: #66c0f4; font-family: var(--font-mono); font-size: 0.84rem;">${act}</strong>`;
       }
 
       tr.innerHTML = `
-        <td style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">${timeStr}</td>
+        <td style="font-family: var(--font-mono); font-size: 0.84rem; color: #cbd5e1;">${timeStr}</td>
         <td>${actionBadge}</td>
-        <td><strong style="color: #fff; font-size: 0.85rem;">@${log.user || 'system'}</strong></td>
-        <td style="color: #cbd5e0; font-size: 0.85rem;">${log.details || ''}</td>
+        <td><strong style="color: #f8fafc; font-size: 0.88rem;">@${log.user || 'system'}</strong></td>
+        <td style="color: #e2e8f0; font-size: 0.88rem;">${log.details || ''}</td>
       `;
       tbody.appendChild(tr);
     });
+
+    this.renderProgressivePager('admin-audit-pager', visibleLogs.length, logs.length, 'audit', this.renderAuditLogsTable);
   }
 
   openAddBookModal() {

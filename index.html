@@ -7,20 +7,22 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>CyberLibris — Steam-style Нео-Библиотека & Геймифицированный Хаб</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=5.9.1">
+  <link rel="shortcut icon" href="favicon.svg?v=5.9.1">
 
   <!-- Google Fonts (Non-blocking with local system fallbacks: Segoe UI, Consolas) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;800&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;800&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&family=Pixelify+Sans:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
   <noscript>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;800&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;800&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&family=Pixelify+Sans:wght@400;600;700&display=swap">
   </noscript>
 
   <!-- Core & Custom Stylesheets (with cache-busting v5.8.7) -->
-  <link rel="stylesheet" href="css/main.css?v=5.9.0">
-  <link rel="stylesheet" href="css/animations.css?v=5.9.0">
-  <link rel="stylesheet" href="css/reader.css?v=5.9.0">
-  <link rel="stylesheet" href="css/games.css?v=5.9.0">
+  <link rel="stylesheet" href="css/main.css?v=5.9.1">
+  <link rel="stylesheet" href="css/animations.css?v=5.9.1">
+  <link rel="stylesheet" href="css/reader.css?v=5.9.1">
+  <link rel="stylesheet" href="css/games.css?v=5.9.1">
 
   <style>
     .books-grid {
@@ -602,6 +604,13 @@
             <div class="steam-search-dropdown" id="header-search-dropdown"></div>
           </div>
 
+          <!-- Sliding Daily Quests Trigger (Steam Notification Style) -->
+          <button type="button" class="steam-quests-header-btn" id="btn-quests-drawer-toggle" title="Открыть Литературные Цели Дня">
+            <span class="quests-btn-icon">🎯</span>
+            <span class="quests-btn-label">Цели дня</span>
+            <span class="quests-btn-count" id="header-quests-count-badge">0/3</span>
+          </button>
+
           <!-- Current User Pill & Opening Profile Menu -->
           <div id="user-pill-container">
             <!-- Populated by auth.js -->
@@ -610,25 +619,25 @@
       </div>
     </header>
 
-    <!-- Cyber Live Marquee Ticker -->
-    <div class="cyber-live-ticker" id="cyber-live-ticker">
-      <div class="ticker-badge" id="ticker-badge-btn" style="cursor: pointer;" title="Открыть хронологию этапов проекта">
+    <!-- Steam News Strip (ex-Cyber-Efir -> Новости) -->
+    <div class="cyber-live-ticker steam-news-bar" id="cyber-live-ticker">
+      <div class="ticker-badge steam-news-badge" id="ticker-badge-btn" style="cursor: pointer;" title="Открыть хронику обновлений">
         <span class="ticker-pulse-dot"></span>
-        <span>КИБЕР-ЭФИР</span>
+        <span>📰 НОВОСТИ</span>
       </div>
       <div class="ticker-content-track">
         <div class="ticker-items-scroll" id="ticker-items-scroll">
-          <span class="ticker-item ticker-link" data-action="roadmap"><span class="ticker-tag" style="background: rgba(0, 240, 255, 0.2); color: var(--accent-cyan); border-color: var(--accent-cyan);">ЭТАПЫ</span> <strong>ХРОНИКА V3.2:</strong> Запущен Этап 4 — Мульти-аккаунты, сопоставление книг, ORP-скорочтение и оптимизация памяти (Нажмите)</span>
-          <span class="ticker-item ticker-link" data-book-id="book_master_margarita"><span class="ticker-tag" style="background: rgba(255, 0, 127, 0.2); color: var(--accent-magenta); border-color: var(--accent-magenta);">НОВИНКА</span> <strong>«Мастер и Маргарита»</strong> М.А. Булгаков — культовый мистический роман в каталоге (Читать)</span>
-          <span class="ticker-item ticker-link" data-book-id="book_frankenstein"><span class="ticker-tag" style="background: rgba(0, 255, 136, 0.2); color: var(--accent-green); border-color: var(--accent-green);">АЛГОРИТМ</span> <strong>РЕКОМЕНДАЦИЯ:</strong> «Франкенштейн» Мэри Шелли — совпадение 98% по жанру научной готики</span>
-          <span class="ticker-item ticker-link" data-book-id="book_crime_punishment"><span class="ticker-tag" style="background: rgba(255, 215, 0, 0.2); color: var(--accent-gold); border-color: var(--accent-gold);">ТРЕНД</span> <strong>«Преступление и наказание»</strong> Ф.М. Достоевский — читают прямо сейчас</span>
-          <span class="ticker-item ticker-link" data-book-id="book_zarathustra"><span class="ticker-tag" style="background: rgba(157, 78, 221, 0.2); color: #c77dff; border-color: #9d4edd);">ФИЛОСОФИЯ</span> <strong>«Так говорил Заратустра»</strong> Ф. Ницше — глубокий трактат о духе человека</span>
+          <span class="ticker-item ticker-link" data-action="roadmap"><span class="ticker-tag news-tag-update">ОБНОВЛЕНИЕ</span> <strong>Стиль Steam и новые функции:</strong> Выезжающие меню навигации, живой поиск, система друзей и профиль-студия (Подробнее)</span>
+          <span class="ticker-item ticker-link" data-book-id="relay_master_margarita"><span class="ticker-tag news-tag-new">ПОПУЛЯРНОЕ</span> <strong>«Мастер и Маргарита»</strong> М.А. Булгаков — культовый роман в библиотеке (Открыть)</span>
+          <span class="ticker-item ticker-link" data-book-id="relay_crime_and_punishment"><span class="ticker-tag news-tag-trend">ЧИТАЮТ СЕЙЧАС</span> <strong>«Преступление и наказание»</strong> Ф.М. Достоевский — выбор читателей недели</span>
+          <span class="ticker-item ticker-link" data-book-id="relay_art_of_war"><span class="ticker-tag news-tag-pick">ПОДБОРКА</span> <strong>«Искусство войны»</strong> Сунь-Цзы — классический трактат о стратегии</span>
+          <span class="ticker-item ticker-link" data-book-id="relay_war_and_peace"><span class="ticker-tag news-tag-classic">ЗОЛОТОЙ ФОНД</span> <strong>«Война и мир»</strong> Л.Н. Толстой — доступна полная ретрансляция томов</span>
           <!-- Duplicate for seamless infinite loop -->
-          <span class="ticker-item ticker-link" data-action="roadmap"><span class="ticker-tag" style="background: rgba(0, 240, 255, 0.2); color: var(--accent-cyan); border-color: var(--accent-cyan);">ЭТАПЫ</span> <strong>ХРОНИКА V3.2:</strong> Запущен Этап 4 — Мульти-аккаунты, сопоставление книг, ORP-скорочтение и оптимизация памяти (Нажмите)</span>
-          <span class="ticker-item ticker-link" data-book-id="book_master_margarita"><span class="ticker-tag" style="background: rgba(255, 0, 127, 0.2); color: var(--accent-magenta); border-color: var(--accent-magenta);">НОВИНКА</span> <strong>«Мастер и Маргарита»</strong> М.А. Булгаков — культовый мистический роман в каталоге (Читать)</span>
-          <span class="ticker-item ticker-link" data-book-id="book_frankenstein"><span class="ticker-tag" style="background: rgba(0, 255, 136, 0.2); color: var(--accent-green); border-color: var(--accent-green);">АЛГОРИТМ</span> <strong>РЕКОМЕНДАЦИЯ:</strong> «Франкенштейн» Мэри Шелли — совпадение 98% по жанру научной готики</span>
-          <span class="ticker-item ticker-link" data-book-id="book_crime_punishment"><span class="ticker-tag" style="background: rgba(255, 215, 0, 0.2); color: var(--accent-gold); border-color: var(--accent-gold);">ТРЕНД</span> <strong>«Преступление и наказание»</strong> Ф.М. Достоевский — читают прямо сейчас</span>
-          <span class="ticker-item ticker-link" data-book-id="book_zarathustra"><span class="ticker-tag" style="background: rgba(157, 78, 221, 0.2); color: #c77dff; border-color: #9d4edd);">ФИЛОСОФИЯ</span> <strong>«Так говорил Заратустра»</strong> Ф. Ницше — глубокий трактат о духе человека</span>
+          <span class="ticker-item ticker-link" data-action="roadmap"><span class="ticker-tag news-tag-update">ОБНОВЛЕНИЕ</span> <strong>Стиль Steam и новые функции:</strong> Выезжающие меню навигации, живой поиск, система друзей и профиль-студия (Подробнее)</span>
+          <span class="ticker-item ticker-link" data-book-id="relay_master_margarita"><span class="ticker-tag news-tag-new">ПОПУЛЯРНОЕ</span> <strong>«Мастер и Маргарита»</strong> М.А. Булгаков — культовый роман в библиотеке (Открыть)</span>
+          <span class="ticker-item ticker-link" data-book-id="relay_crime_and_punishment"><span class="ticker-tag news-tag-trend">ЧИТАЮТ СЕЙЧАС</span> <strong>«Преступление и наказание»</strong> Ф.М. Достоевский — выбор читателей недели</span>
+          <span class="ticker-item ticker-link" data-book-id="relay_art_of_war"><span class="ticker-tag news-tag-pick">ПОДБОРКА</span> <strong>«Искусство войны»</strong> Сунь-Цзы — классический трактат о стратегии</span>
+          <span class="ticker-item ticker-link" data-book-id="relay_war_and_peace"><span class="ticker-tag news-tag-classic">ЗОЛОТОЙ ФОНД</span> <strong>«Война и мир»</strong> Л.Н. Толстой — доступна полная ретрансляция томов</span>
         </div>
       </div>
     </div>
@@ -866,24 +875,10 @@
           </div>
           <!-- Chunk load more expander -->
           <div class="catalog-expand-wrap" id="catalog-expand-wrap" style="text-align: center; margin: 2.2rem 0 3rem;">
-            <button class="btn btn-primary magnetic-btn btn-catalog-expand" id="btn-catalog-load-more" style="padding: 0.85rem 2.2rem; font-size: 0.95rem; border-radius: var(--radius-full); box-shadow: 0 0 20px rgba(0, 240, 255, 0.25);">
+            <button class="btn btn-primary magnetic-btn btn-catalog-expand" id="btn-catalog-load-more" style="padding: 0.85rem 2.2rem; font-size: 0.95rem; border-radius: var(--radius-full);">
               <span id="catalog-expand-label">Показать ещё произведения (12 из 52) ▾</span>
             </button>
           </div>
-        </div>
-
-        <!-- Refined Daily Goals Section ("Литературные Цели Дня") -->
-        <div class="daily-goals-wrap" id="daily-quests-section">
-          <div class="daily-goals-header">
-            <div class="daily-goals-title-group">
-              <h3>Литературные Цели Дня</h3>
-              <p>Выполняйте цели во время чтения и интеллектуальных квизов, зарабатывайте Люмены и повышайте свой читательский ранг.</p>
-            </div>
-            <div class="daily-goals-badge">
-              Обновляется ежедневно в 00:00
-            </div>
-          </div>
-          <div id="daily-quests-container"></div>
         </div>
       </section>
 
@@ -2607,26 +2602,26 @@
            VIEW 7: ADMIN PANEL (ПАНЕЛЬ АДМИНИСТРАТОРА И СОЗДАТЕЛЯ)
            =================================================================== -->
       <section id="view-admin" class="view-section">
-        <div class="section-header">
+        <div class="section-header admin-header-panel">
           <div class="section-title-wrap">
-            <h2>Консоль Управления Системой</h2>
-            <p>Иерархия: Создатель > Овнер > Админ > Модератор > Читатели. Защита от случайного снятия собственных прав.</p>
+            <h2>👑 Консоль Управления Системой</h2>
+            <p>Иерархия: Создатель &gt; Овнер &gt; Админ &gt; Модератор &gt; Читатели. Удобная выезжающая навигация по разделам.</p>
           </div>
-          <div style="display: flex; gap: 0.8rem; flex-wrap: wrap;">
+          <div class="admin-header-actions">
             <!-- Emergency Creator Restore -->
-            <button class="btn btn-gold btn-sm magnetic-btn" id="btn-recover-creator">
+            <button class="btn btn-gold btn-sm" id="btn-recover-creator">
               Восстановить права Создателя
             </button>
-            <button class="btn btn-primary btn-sm magnetic-btn" id="btn-admin-add-book">
+            <button class="btn btn-primary btn-sm" id="btn-admin-add-book">
               + Новая Книга
             </button>
-            <button class="btn btn-primary btn-sm magnetic-btn" id="btn-admin-open-recommendations" onclick="window.app.openModal('modal-admin-recommendations')">
+            <button class="btn btn-secondary btn-sm" id="btn-admin-open-recommendations" onclick="window.app.openModal('modal-admin-recommendations')">
               Настройка Рекомендаций
             </button>
-            <button class="btn btn-gold btn-sm magnetic-btn creator-only" id="btn-force-github-push">
+            <button class="btn btn-gold btn-sm creator-only" id="btn-force-github-push">
               Коммит в GitHub
             </button>
-            <button class="btn btn-secondary btn-sm" id="btn-reset-db" style="color: var(--accent-magenta);">
+            <button class="btn btn-secondary btn-sm" id="btn-reset-db" style="color: #ff6b81; border-color: rgba(255,107,129,0.35);">
               Сброс БД
             </button>
           </div>
@@ -2652,158 +2647,207 @@
           </div>
         </div>
 
-        <!-- Interactive Admin Terminal CLI (Прямой командный интерфейс к БД) -->
-        <div class="admin-terminal-wrap" style="margin: 1.5rem 0 2.5rem; background: #060911; border: 1px solid var(--accent-cyan); border-radius: 8px; box-shadow: 0 0 25px rgba(0, 240, 255, 0.12); font-family: var(--font-mono); overflow: hidden;">
-          <div style="background: rgba(0, 240, 255, 0.08); padding: 0.65rem 1rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0, 240, 255, 0.2);">
-            <div style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; font-weight: 700; color: var(--accent-cyan);">
-              <span>💻</span> <span>CYBERLIBRIS ROOT CONSOLE (REST & DB CLI)</span>
-              <span class="logo-badge" style="border-color: #00ff88; color: #00ff88; background: rgba(0,255,136,0.1); font-size: 0.68rem;">ONLINE</span>
+        <!-- Interactive Admin Terminal CLI (Minecraft-Style Autocomplete & Pixel Font) -->
+        <div class="admin-terminal-wrap minecraft-cli-wrap">
+          <div class="minecraft-cli-topbar">
+            <div class="minecraft-cli-title">
+              <span>💻</span>
+              <span>CYBERLIBRIS ROOT CONSOLE (REST &amp; DB CLI)</span>
+              <span class="minecraft-cli-status">ONLINE</span>
             </div>
-            <div style="font-size: 0.75rem; color: var(--text-dim);">Команды: <code>help</code>, <code>users</code>, <code>grant</code>, <code>setrole</code>, <code>db</code>, <code>clear</code></div>
+            <div class="minecraft-cli-hints">Начните ввод или нажмите <code>/</code> / <code>Tab</code> для списка команд</div>
           </div>
-          <div id="admin-cli-output" style="padding: 1rem; max-height: 220px; min-height: 120px; overflow-y: auto; font-size: 0.82rem; line-height: 1.55; color: #a0aec0; background: rgba(0,0,0,0.5);">
-            <div style="color: #00ff88;">[CYBER-CLI v3.2] Терминал прямого управления базой данных активирован.</div>
-            <div>Сессия: <strong style="color: #ffd700;">Создатель (ded)</strong>. Сервер: <code>http://127.0.0.1:8080/</code> (dual-stack IPv4/IPv6).</div>
-            <div style="color: var(--text-muted);">Введите <code>help</code> для просмотра доступных команд или отправляйте прямые запросы.</div>
+
+          <div id="admin-cli-output" class="minecraft-cli-output">
+            <div style="color: #55ff55;">[CYBER-CLI v3.2] Терминал прямого управления базой данных активирован.</div>
+            <div style="color: #f3f4f6;">Сессия: <strong style="color: #ffaa00;">Создатель (ded)</strong> · Сервер: <code>http://127.0.0.1:8080/</code></div>
+            <div style="color: #cbd5e1;">Введите <code>help</code> или начните вводить команду, чтобы выехал список подсказок как в Minecraft.</div>
           </div>
-          <form id="admin-cli-form" style="display: flex; border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(10, 15, 25, 0.9); margin: 0;">
-            <span style="padding: 0.7rem 0.85rem; color: var(--accent-cyan); font-weight: 700; font-size: 0.85rem; user-select: none;">ded@cyberlibris:~$</span>
-            <input type="text" id="admin-cli-input" placeholder="Введите команду (например: users или grant ivan_reader 300)..." autocomplete="off" style="flex: 1; background: transparent; border: none; outline: none; color: #fff; font-family: var(--font-mono); font-size: 0.85rem; padding: 0.7rem 0.2rem;">
-            <button type="submit" class="btn btn-primary btn-sm" id="btn-admin-cli-exec" style="margin: 0.35rem 0.6rem; border-radius: 4px; padding: 0.3rem 0.9rem; font-size: 0.8rem;">
-              Выполнить ↵
-            </button>
-          </form>
+
+          <div class="minecraft-cli-input-zone">
+            <!-- Minecraft Command Autocomplete Floating List -->
+            <div id="cli-autocomplete-popup" class="minecraft-cli-autocomplete"></div>
+
+            <form id="admin-cli-form" class="minecraft-cli-form">
+              <span class="minecraft-cli-prompt">ded@cyberlibris:~$</span>
+              <input type="text" id="admin-cli-input" placeholder="Введите команду (users, grant, setrole, help...)" autocomplete="off">
+              <button type="submit" class="btn btn-primary btn-sm" id="btn-admin-cli-exec">
+                Выполнить ↵
+              </button>
+            </form>
+          </div>
         </div>
 
-        <!-- Book Management Table -->
-        <h3 style="font-size: 1.3rem; font-weight: 800; margin: 2rem 0 1rem;">Реестр Произведений Каталога</h3>
-        <div class="cyber-table-wrap" style="margin-bottom: 2.5rem;">
-          <table class="cyber-table">
-            <thead>
-              <tr>
-                <th>Название</th>
-                <th>Автор</th>
-                <th>Редкость издания</th>
-                <th>Сложность</th>
-                <th>Рейтинг</th>
-                <th>Действия</th>
-              </tr>
-            </thead>
-            <tbody id="admin-books-tbody">
-              <!-- Populated by admin.js -->
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Users Management Table (Иерархия и управление правами) -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin: 2rem 0 1rem;">
-          <h3 style="font-size: 1.3rem; font-weight: 800; margin: 0;">Иерархия Пользователей и Назначение Прав</h3>
-          <button class="btn btn-secondary btn-sm" id="btn-admin-refresh-users">
-            🔄 Обновить читателей с сервера
-          </button>
-        </div>
-        <div class="cyber-table-wrap" style="margin-bottom: 2.5rem;">
-          <table class="cyber-table">
-            <thead>
-              <tr>
-                <th>Пользователь</th>
-                <th>Ранг / Роль</th>
-                <th>Уровень</th>
-                <th>Люмены</th>
-                <th>Активность</th>
-                <th>Управление правами</th>
-              </tr>
-            </thead>
-            <tbody id="admin-users-tbody">
-              <!-- Populated by admin.js -->
-            </tbody>
-          </table>
-        </div>
-
-        <!-- User Registration Journal (Журнал Зарегистрированных Пользователей) -->
-        <div style="background: rgba(0, 240, 255, 0.03); border: 1px solid rgba(0, 240, 255, 0.2); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 2.5rem;">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem;">
-            <div>
-              <h3 style="font-size: 1.3rem; font-weight: 800; margin: 0 0 0.3rem; color: #fff; display: flex; align-items: center; gap: 0.6rem;">
-                <span>📋</span> <span>Журнал Зарегистрированных Пользователей</span>
-                <span class="logo-badge" id="admin-journal-badge-count" style="border-color: var(--accent-cyan); color: var(--accent-cyan);">0 аккаунтов</span>
-              </h3>
-              <p style="color: var(--text-muted); font-size: 0.82rem; margin: 0;">
-                Полный реестр учетных записей, созданных в системе с любого устройства и браузера.
-              </p>
+        <!-- 1. Collapsible Drawer: Users Management Table -->
+        <div class="admin-accordion-card open" id="admin-sec-users">
+          <div class="admin-accordion-header" data-admin-toggle="admin-sec-users">
+            <div class="admin-acc-left">
+              <span class="admin-acc-chevron">▾</span>
+              <div>
+                <h3>👥 Иерархия Пользователей и Назначение Прав</h3>
+                <p>Быстрая смена ролей и начисление Люменов читателям</p>
+              </div>
             </div>
-            <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
-              <input type="text" id="admin-journal-search" class="form-input" placeholder="Поиск по нику, @логину или ID..." style="width: 240px; padding: 0.35rem 0.8rem; font-size: 0.82rem;">
-              <select id="admin-journal-filter-role" class="form-select" style="width: auto; padding: 0.35rem 0.8rem; font-size: 0.82rem;">
-                <option value="all">Все роли</option>
-                <option value="creator">Создатели</option>
-                <option value="owner">Овнеры</option>
-                <option value="admin">Администраторы</option>
-                <option value="moderator">Модераторы</option>
-                <option value="user">Читатели</option>
-              </select>
-              <button class="btn btn-secondary btn-sm" id="btn-admin-refresh-journal">
-                🔄 Обновить журнал
+            <div class="admin-acc-right">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-refresh-users" onclick="event.stopPropagation();">
+                🔄 Обновить
               </button>
             </div>
           </div>
-
-          <div class="cyber-table-wrap">
-            <table class="cyber-table">
-              <thead>
-                <tr>
-                  <th style="width: 50px;">№</th>
-                  <th style="width: 150px;">Дата регистрации</th>
-                  <th>Пользователь (Читатель)</th>
-                  <th>Роль и титул</th>
-                  <th>Уровень & Опыт</th>
-                  <th>Люмены</th>
-                  <th>Активность</th>
-                  <th>ID в базе</th>
-                </tr>
-              </thead>
-              <tbody id="admin-journal-tbody">
-                <!-- Populated by admin.js -->
-              </tbody>
-            </table>
+          <div class="admin-accordion-body">
+            <div class="cyber-table-wrap admin-readable-table">
+              <table class="cyber-table">
+                <thead>
+                  <tr>
+                    <th>Пользователь</th>
+                    <th>Ранг / Роль</th>
+                    <th>Уровень</th>
+                    <th>Люмены</th>
+                    <th>Активность</th>
+                    <th>Управление правами</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-tbody"></tbody>
+              </table>
+            </div>
+            <div class="admin-progressive-bar" id="admin-users-pager"></div>
           </div>
         </div>
 
-        <!-- Audit Logs Table (Журнал Системных Событий) -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin: 2rem 0 1rem; flex-wrap: wrap; gap: 0.8rem;">
-          <div>
-            <h3 style="font-size: 1.3rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.6rem;">
-              <span>📜</span> <span>Журнал Системных Событий (Audit Log)</span>
-              <span class="logo-badge" id="admin-audit-count" style="border-color: #00ff88; color: #00ff88;">0 событий</span>
-            </h3>
-            <div style="color: var(--text-dim); font-size: 0.8rem; margin-top: 0.2rem;">
-              Хроника входов, выходов, регистраций и изменений прав доступа
+        <!-- 2. Collapsible Drawer: User Registration Journal -->
+        <div class="admin-accordion-card open" id="admin-sec-journal">
+          <div class="admin-accordion-header" data-admin-toggle="admin-sec-journal">
+            <div class="admin-acc-left">
+              <span class="admin-acc-chevron">▾</span>
+              <div>
+                <h3 style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                  <span>📋 Журнал Зарегистрированных Пользователей</span>
+                  <span class="admin-count-pill" id="admin-journal-badge-count">0 аккаунтов</span>
+                </h3>
+                <p>Реестр учётных записей, созданных с любого устройства и браузера</p>
+              </div>
+            </div>
+            <div class="admin-acc-right" onclick="event.stopPropagation();">
+              <input type="text" id="admin-journal-search" class="form-input" placeholder="Поиск по @логину, нику..." style="width: 210px; padding: 0.35rem 0.75rem; font-size: 0.84rem;">
+              <select id="admin-journal-filter-role" class="form-select" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.84rem;">
+                <option value="all">Все роли</option>
+                <option value="creator">Создатели</option>
+                <option value="owner">Овнеры</option>
+                <option value="admin">Админы</option>
+                <option value="moderator">Модераторы</option>
+                <option value="user">Читатели</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-refresh-journal">🔄</button>
             </div>
           </div>
-          <div style="display: flex; gap: 0.5rem; align-items: center;">
-            <button class="btn btn-secondary btn-sm" id="btn-admin-refresh-audit">
-              🔄 Обновить события
-            </button>
+          <div class="admin-accordion-body">
+            <div class="cyber-table-wrap admin-readable-table">
+              <table class="cyber-table">
+                <thead>
+                  <tr>
+                    <th style="width: 50px;">№</th>
+                    <th style="width: 155px;">Дата регистрации</th>
+                    <th>Пользователь (Читатель)</th>
+                    <th>Роль и титул</th>
+                    <th>Уровень &amp; Опыт</th>
+                    <th>Люмены</th>
+                    <th>Активность</th>
+                    <th>ID в базе</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-journal-tbody"></tbody>
+              </table>
+            </div>
+            <div class="admin-progressive-bar" id="admin-journal-pager"></div>
           </div>
         </div>
-        <div class="cyber-table-wrap">
-          <table class="cyber-table">
-            <thead>
-              <tr>
-                <th style="width: 140px;">Время</th>
-                <th style="width: 180px;">Событие</th>
-                <th style="width: 160px;">Инициатор</th>
-                <th>Подробности</th>
-              </tr>
-            </thead>
-            <tbody id="admin-audit-tbody">
-              <!-- Populated by admin.js -->
-            </tbody>
-          </table>
+
+        <!-- 3. Collapsible Drawer: Audit Logs Table -->
+        <div class="admin-accordion-card" id="admin-sec-audit">
+          <div class="admin-accordion-header" data-admin-toggle="admin-sec-audit">
+            <div class="admin-acc-left">
+              <span class="admin-acc-chevron">▾</span>
+              <div>
+                <h3 style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                  <span>📜 Журнал Системных Событий (Audit Log)</span>
+                  <span class="admin-count-pill green" id="admin-audit-count">0 событий</span>
+                </h3>
+                <p>Хроника входов, выходов, регистраций и изменений прав доступа</p>
+              </div>
+            </div>
+            <div class="admin-acc-right" onclick="event.stopPropagation();">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-refresh-audit">
+                🔄 Обновить события
+              </button>
+            </div>
+          </div>
+          <div class="admin-accordion-body">
+            <div class="cyber-table-wrap admin-readable-table">
+              <table class="cyber-table">
+                <thead>
+                  <tr>
+                    <th style="width: 150px;">Время</th>
+                    <th style="width: 180px;">Событие</th>
+                    <th style="width: 160px;">Инициатор</th>
+                    <th>Подробности</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-audit-tbody"></tbody>
+              </table>
+            </div>
+            <div class="admin-progressive-bar" id="admin-audit-pager"></div>
+          </div>
+        </div>
+
+        <!-- 4. Collapsible Drawer: Book Management Table -->
+        <div class="admin-accordion-card" id="admin-sec-books">
+          <div class="admin-accordion-header" data-admin-toggle="admin-sec-books">
+            <div class="admin-acc-left">
+              <span class="admin-acc-chevron">▾</span>
+              <div>
+                <h3>📚 Реестр Произведений Каталога</h3>
+                <p>Управление книгами, редкостью и рейтингом (нажмите, чтобы развернуть список)</p>
+              </div>
+            </div>
+          </div>
+          <div class="admin-accordion-body">
+            <div class="cyber-table-wrap admin-readable-table">
+              <table class="cyber-table">
+                <thead>
+                  <tr>
+                    <th>Название</th>
+                    <th>Автор</th>
+                    <th>Редкость издания</th>
+                    <th>Сложность</th>
+                    <th>Рейтинг</th>
+                    <th>Действия</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-books-tbody"></tbody>
+              </table>
+            </div>
+            <div class="admin-progressive-bar" id="admin-books-pager"></div>
+          </div>
         </div>
       </section>
 
     </main>
+
+    <!-- Sliding Daily Quests Drawer ("Литературные Цели Дня" — выезжающее окошко) -->
+    <div class="quests-drawer-backdrop" id="quests-drawer-backdrop"></div>
+    <aside class="quests-slide-drawer" id="daily-quests-drawer" aria-hidden="true">
+      <div class="quests-drawer-header">
+        <div>
+          <h3>🎯 Литературные Цели Дня</h3>
+          <p>Выполняйте задания за чтение и квизы, забирайте Люмены и XP</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-quests-drawer" title="Закрыть">✕</button>
+      </div>
+      <div class="quests-drawer-meta">
+        <span class="daily-goals-badge">Обновляется ежедневно в 00:00</span>
+      </div>
+      <div id="daily-quests-container" class="quests-drawer-list"></div>
+    </aside>
 
     <!-- Footer -->
     <footer class="app-footer">
@@ -4000,17 +4044,17 @@
   <div id="toast-container"></div>
 
   <!-- Scripts (with cache-busting v5.8.7) -->
-  <script src="js/audio.js?v=5.9.0"></script>
-  <script src="js/background.js?v=5.9.0"></script>
-  <script src="js/github.js?v=5.9.0"></script>
-  <script src="js/db.js?v=5.9.0"></script>
-  <script src="js/auth.js?v=5.9.0"></script>
-  <script src="js/bookRelay.js?v=5.9.0"></script>
-  <script src="js/recommendations.js?v=5.9.0"></script>
-  <script src="js/openlibrary.js?v=5.9.0"></script>
-  <script src="js/reader.js?v=5.9.0"></script>
-  <script src="js/games.js?v=5.9.0"></script>
-  <script src="js/admin.js?v=5.9.0"></script>
-  <script src="js/app.js?v=5.9.0"></script>
+  <script src="js/audio.js?v=5.9.1"></script>
+  <script src="js/background.js?v=5.9.1"></script>
+  <script src="js/github.js?v=5.9.1"></script>
+  <script src="js/db.js?v=5.9.1"></script>
+  <script src="js/auth.js?v=5.9.1"></script>
+  <script src="js/bookRelay.js?v=5.9.1"></script>
+  <script src="js/recommendations.js?v=5.9.1"></script>
+  <script src="js/openlibrary.js?v=5.9.1"></script>
+  <script src="js/reader.js?v=5.9.1"></script>
+  <script src="js/games.js?v=5.9.1"></script>
+  <script src="js/admin.js?v=5.9.1"></script>
+  <script src="js/app.js?v=5.9.1"></script>
 </body>
 </html>

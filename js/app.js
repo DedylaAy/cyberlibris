@@ -138,6 +138,7 @@ class AppController {
     // 3. Setup Micro-interactions & UI Handlers
     this.bindNavigation();
     this.bindHeaderSearch();
+    this.bindDailyQuestsDrawer();
     this.bindModals();
     window.auth.bindAuthModalTabs();
     this.bindRoadmapModal();
@@ -4313,13 +4314,53 @@ class AppController {
     this.bindThemePalette();
   }
 
-  // --- DAILY QUESTS ---
+  // --- DAILY QUESTS (SLIDING DRAWER) ---
+
+  bindDailyQuestsDrawer() {
+    const toggleBtn = document.getElementById('btn-quests-drawer-toggle');
+    const drawer = document.getElementById('daily-quests-drawer');
+    const backdrop = document.getElementById('quests-drawer-backdrop');
+    const closeBtn = document.getElementById('btn-close-quests-drawer');
+    if (!toggleBtn || !drawer) return;
+
+    const openDrawer = () => {
+      this.renderDailyQuests();
+      drawer.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
+      backdrop?.classList.add('open');
+      toggleBtn.classList.add('active');
+      if (window.soundEngine) window.soundEngine.playClick();
+    };
+
+    const closeDrawer = () => {
+      drawer.classList.remove('open');
+      drawer.setAttribute('aria-hidden', 'true');
+      backdrop?.classList.remove('open');
+      toggleBtn.classList.remove('active');
+    };
+
+    this._closeQuestsDrawerFn = closeDrawer;
+
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (drawer.classList.contains('open')) closeDrawer();
+      else openDrawer();
+    });
+
+    closeBtn?.addEventListener('click', closeDrawer);
+    backdrop?.addEventListener('click', closeDrawer);
+  }
 
   renderDailyQuests() {
     const container = document.getElementById('daily-quests-container');
+    const quests = window.dbEngine.getDailyQuests();
+    const doneCount = quests.filter(q => q.completed || q.claimed).length;
+    const countBadge = document.getElementById('header-quests-count-badge');
+    if (countBadge) {
+      countBadge.textContent = `${doneCount}/${quests.length}`;
+    }
     if (!container) return;
 
-    const quests = window.dbEngine.getDailyQuests();
     container.innerHTML = '';
 
     quests.forEach((q) => {
@@ -5098,8 +5139,14 @@ class AppController {
         return;
       }
 
-      // 2. Escape: Closes open palette, modal, or returns from reader
+      // 2. Escape: Closes open quests drawer, palette, modal, or returns from reader
       if (e.key === 'Escape') {
+        const questsDrawer = document.getElementById('daily-quests-drawer');
+        if (questsDrawer && questsDrawer.classList.contains('open')) {
+          e.preventDefault();
+          this._closeQuestsDrawerFn?.();
+          return;
+        }
         if (this.cmdPaletteOpen) {
           e.preventDefault();
           this._closeCommandPaletteFn?.();

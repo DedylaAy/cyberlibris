@@ -90,8 +90,21 @@ class CyberLibrisHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        # Silently handle favicon without 404
-        if self.path in ('/favicon.ico', '/favicon.png'):
+        # Serve custom CyberLibris favicon icon for /favicon.ico or /favicon.png
+        if self.path in ('/favicon.ico', '/favicon.png', '/favicon.svg'):
+            fav_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'favicon.svg')
+            if os.path.exists(fav_path):
+                try:
+                    with open(fav_path, 'rb') as f:
+                        fav_bytes = f.read()
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'image/svg+xml; charset=utf-8')
+                    self.send_header('Content-Length', str(len(fav_bytes)))
+                    self.end_headers()
+                    self.wfile.write(fav_bytes)
+                    return
+                except Exception:
+                    pass
             self.send_response(204)
             self.end_headers()
             return
